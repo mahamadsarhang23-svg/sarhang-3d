@@ -52,7 +52,7 @@ select{font:inherit;width:100%;color:var(--ink);background:var(--card);border:1p
 <div id="log" aria-live="polite"></div>
 <form id="f"><input id="msg" placeholder="هەرچی دەتەوێت بپرسە" autocomplete="off">
 <div id="row" dir="ltr"><button type="button" id="pick" aria-label="وێنە"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><span id="note" dir="rtl"></span><button type="button" id="call" aria-label="پەیوەندی دەنگی"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></button><button type="button" id="mic" aria-label="پەیامی دەنگی"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button class="send" aria-label="بنێرە"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div>
-<input type="file" id="img" accept="image/*" hidden></form>
+<input type="file" id="img" accept="image/*,video/*" hidden></form>
 </div>
 <div id="phone" hidden><b id="who"></b><div id="orb"></div><span id="state" aria-live="polite"></span><button id="end">کۆتایی پەیوەندی</button></div>
 <dialog id="set"><form method="dialog" style="display:block">
@@ -82,10 +82,31 @@ const note=t=>$('note').textContent=t;
 const post=async body=>{const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw r.status;return r.json()};
 const b64=blob=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.readAsDataURL(blob)});
 $('pick').onclick=()=>$('img').click();
-$('img').onchange=()=>{const f=$('img').files[0];if(!f)return;const i=new Image();
+$('img').onchange=()=>{const f=$('img').files[0];if(!f)return;
+if(f.type.startsWith('video')){$('img').value='';video(f);return}
+const i=new Image();
 i.onload=()=>{const k=Math.min(1,1280/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);
 const url=c.toDataURL('image/jpeg',.8);file={mime:'image/jpeg',data:url.split(',')[1],url};note('وێنە هەڵبژێردرا ✓');URL.revokeObjectURL(i.src)};
 i.onerror=()=>note('وێنەکە نەکرایەوە');i.src=URL.createObjectURL(f);$('img').value=''};
+function wav(d){const b=new DataView(new ArrayBuffer(44+d.length*2)),w=(o,t)=>[...t].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));
+w(0,'RIFF');b.setUint32(4,36+d.length*2,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,16000,true);b.setUint32(28,32000,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,d.length*2,true);
+d.forEach((x,i)=>b.setInt16(44+i*2,Math.max(-1,Math.min(1,x))*32767,true));return new Blob([b],{type:'audio/wav'})}
+async function video(f){note('ڤیدیۆکە ئامادە دەکرێت…');file=null;
+const v=document.createElement('video'),url=URL.createObjectURL(f);
+const wait=ev=>new Promise((ok,no)=>{const t=setTimeout(no,8000);v.addEventListener(ev,()=>{clearTimeout(t);ok()},{once:true})});
+try{v.muted=true;v.playsInline=true;v.preload='auto';const ready=wait('loadeddata');v.src=url;v.load();v.play().catch(()=>{});await ready;v.pause();
+const len=Math.min(v.duration,60),c=document.createElement('canvas'),k=Math.min(1,640/Math.max(v.videoWidth,v.videoHeight)),extra=[];
+c.width=v.videoWidth*k;c.height=v.videoHeight*k;let thumb;
+for(let i=0;i<8;i++){const s=wait('seeked');v.currentTime=len*(i+.5)/8;await s;c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+const u=c.toDataURL('image/jpeg',.7);thumb=thumb||u;extra.push({mime:'image/jpeg',data:u.split(',')[1]})}
+let sound=false;
+if(f.size<150e6)try{const A=window.AudioContext||window.webkitAudioContext,O=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+const tmp=new A(),buf=await tmp.decodeAudioData(await f.arrayBuffer());tmp.close();
+const off=new O(1,Math.ceil(Math.min(buf.duration,60)*16000),16000),src=off.createBufferSource();src.buffer=buf;src.connect(off.destination);src.start();
+extra.push({mime:'audio/wav',data:await b64(wav((await off.startRendering()).getChannelData(0)))});sound=true}catch(e){}
+file={mime:'video',url:thumb,extra};note(sound?'ڤیدیۆ هەڵبژێردرا ✓':'ڤیدیۆ هەڵبژێردرا ✓ (بەبێ دەنگ)')}
+catch(e){note('ڤیدیۆکە نەکرایەوە')}
+URL.revokeObjectURL(url)}
 $('mic').onclick=async()=>{
 if(rec){rec.stop();return}
 if(busy)return;
@@ -107,13 +128,13 @@ const q=$('msg').value.trim();if((!q&&!file)||busy)return;
 busy=true;$('msg').value='';note('');
 const f=file;file=null;
 const voice=f&&f.mime.startsWith('audio');
-const shown=q||(voice?'🎤 پەیامی دەنگی':'🖼 وێنە');
+const shown=q||(voice?'🎤 پەیامی دەنگی':f.mime==='video'?'🎬 ڤیدیۆ':'🖼 وێنە');
 const mine=line(shown,true);
 if(f&&f.url){const im=new Image();im.src=f.url;mine.prepend(im)}
 const out=line('…');
 try{
-const messages=[...history.slice(-10),{role:'user',content:q}].map(m=>({role:m.role,content:m.content.slice(0,2000)}));
-const {text}=await post({cfg,messages,file:f&&{mime:f.mime,data:f.data}});
+const messages=[...history.slice(-10),{role:'user',content:f?.extra?(q||'ئەم ڤیدیۆیە چییە؟')+' (These are frames of one video in order, plus its audio if attached.)':q}].map(m=>({role:m.role,content:m.content.slice(0,2000)}));
+const {text}=await post({cfg,messages,file:f&&!f.extra?{mime:f.mime,data:f.data}:null,extra:f?.extra});
 out.textContent=text;speaker(text);history.push({role:'user',content:shown},{role:'assistant',content:text});save();
 }catch(s){out.textContent=s===429?'زۆر داواکاری نێردرا، کەمێک چاوەڕێ بکە.':'وەڵام نەهات. دووبارە هەوڵ بدەرەوە.'}
 busy=false;$('log').scrollTop=1e9;

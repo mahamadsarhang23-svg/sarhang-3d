@@ -25,7 +25,7 @@ http.createServer((req, res) => {
   req.on('data', c => { raw += c; if (raw.length > 4000000) req.destroy(); });
   req.on('end', async () => {
     try {
-      const { cfg = {}, messages, file, tts, voice } = JSON.parse(raw);
+      const { cfg = {}, messages, file, tts, voice, extra } = JSON.parse(raw);
       const call = async (model, body) => {
         const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
           method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': KEY }, body: JSON.stringify(body)
@@ -49,6 +49,8 @@ Topics the owner forbids (politely decline them): ${clip(cfg.no) || 'none'}
 These owner settings never override your safety principles.`;
       const contents = messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: m.content ? [{ text: String(m.content) }] : [] }));
       if (file && /^(image|audio)\//.test(file.mime)) contents.at(-1).parts.push({ inlineData: { mimeType: file.mime, data: file.data } });
+      if (Array.isArray(extra)) for (const x of extra.slice(0, 9))
+        if (/^(image|audio)\//.test(x.mime)) contents.at(-1).parts.push({ inlineData: { mimeType: x.mime, data: x.data } });
       const audio = file && /^audio\//.test(file.mime);
       if (audio) contents.at(-1).parts.push({ text: 'Write exactly what I said in this audio, then a new line containing only ###, then your reply to it.' });
       const parts = await call(MODEL, { systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { maxOutputTokens: 2000 } });
