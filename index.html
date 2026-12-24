@@ -34,21 +34,33 @@ dialog input,dialog textarea{width:100%}
 #note{flex:1;font-size:.85rem}
 #log p img{display:block;max-width:100%;max-height:220px;border-radius:12px}
 #log .say{align-self:flex-start;border:0;background:none;padding:0 4px;font-size:.9rem}
+select{font:inherit;width:100%;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px}
+#phone{position:fixed;inset:0;z-index:5;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:40px}
+#phone[hidden]{display:none}
+#orb{width:170px;height:170px;border-radius:50%;background:var(--ink);transition:transform .1s}
+#orb.think{animation:p 1s infinite alternate}
+@keyframes p{to{opacity:.35}}
+#end{background:#d93a3a;color:#fff;border:0;border-radius:30px;padding:12px 34px}
+#f #row button{width:44px;height:44px;flex:none;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--line);color:var(--ink)}
+#f #row .send{background:var(--acc);color:var(--on)}
+#f #row #mic.on{background:#d93a3a;color:#fff}
 </style>
 </head>
 <body>
 <div id="app">
-<header><button id="open" aria-label="ڕێکخستن">☰</button><b id="title"></b><button id="new">چاتی نوێ</button></header>
+<header><button id="open" aria-label="ڕێکخستن">☰</button><b id="title"></b><span><button id="new">چاتی نوێ</button></span></header>
 <div id="log" aria-live="polite"></div>
 <form id="f"><input id="msg" placeholder="هەرچی دەتەوێت بپرسە" autocomplete="off">
-<div id="row"><button type="button" id="pick" aria-label="وێنە">＋</button><button type="button" id="mic" aria-label="دەنگ">🎤</button><span id="note"></span><button class="send">بنێرە</button></div>
+<div id="row" dir="ltr"><button type="button" id="pick" aria-label="وێنە"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><span id="note" dir="rtl"></span><button type="button" id="call" aria-label="پەیوەندی دەنگی"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></button><button type="button" id="mic" aria-label="پەیامی دەنگی"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button class="send" aria-label="بنێرە"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div>
 <input type="file" id="img" accept="image/*" hidden></form>
 </div>
+<div id="phone" hidden><b id="who"></b><div id="orb"></div><span id="state" aria-live="polite"></span><button id="end">کۆتایی پەیوەندی</button></div>
 <dialog id="set"><form method="dialog" style="display:block">
 <label>ناو <input id="name" maxlength="30"></label>
 <label>کەسایەتی <input id="style"></label>
 <label>ڕێگەپێدراو <textarea id="yes" rows="2"></textarea></label>
 <label>قەدەخە <textarea id="no" rows="2"></textarea></label>
+<label>دەنگ <select id="voice"><option value="Kore">Kore</option><option value="Aoede">Aoede</option><option value="Puck">Puck</option><option value="Charon">Charon</option></select></label>
 <button class="send">تەواو</button>
 </form></dialog>
 <script>
@@ -60,7 +72,8 @@ function line(t,me){$('hello')?.remove();const p=document.createElement('p');if(
 function draw(){$('title').textContent=cfg.name;$('log').innerHTML='';
 if(history.length)history.forEach(m=>line(m.content,m.role==='user'));
 else{const d=document.createElement('div');d.id='hello';d.textContent='سڵاو، چۆن یارمەتیت بدەم؟';$('log').appendChild(d)}}
-['name','style','yes','no'].forEach(k=>{$(k).value=cfg[k];$(k).oninput=()=>{cfg[k]=$(k).value;$('title').textContent=cfg.name;save()}});
+cfg.voice=cfg.voice||'Kore';
+['name','style','yes','no','voice'].forEach(k=>{$(k).value=cfg[k];$(k).oninput=()=>{cfg[k]=$(k).value;$('title').textContent=cfg.name;save()}});
 $('open').onclick=()=>$('set').showModal();
 $('new').onclick=()=>{if(busy)return;history=[];save();draw()};
 draw();
@@ -80,12 +93,12 @@ try{const stream=await navigator.mediaDevices.getUserMedia({audio:true}),parts=[
 rec=new MediaRecorder(stream);rec.ondataavailable=e=>parts.push(e.data);
 const stop=setTimeout(()=>rec&&rec.stop(),60000);
 rec.onstop=async()=>{clearTimeout(stop);stream.getTracks().forEach(t=>t.stop());
-const type=rec.mimeType.split(';')[0];rec=null;$('mic').textContent='🎤';note('');
+const type=rec.mimeType.split(';')[0];rec=null;$('mic').classList.remove('on');note('');
 file={mime:type==='audio/mp4'?'audio/m4a':type,data:await b64(new Blob(parts,{type}))};send()};
-rec.start();$('mic').textContent='⏹';note('گوێم لێیە… بۆ ناردن ⏹ دابگرە')}catch(e){note('ڕێگە بە مایکرۆفۆن بدە')}};
+rec.start();$('mic').classList.add('on');note('گوێم لێیە… بۆ ناردن دووبارە مایکەکە دابگرە')}catch(e){note('ڕێگە بە مایکرۆفۆن بدە')}};
 function speaker(text){const b=document.createElement('button');b.className='say';b.textContent='🔊 گوێ بگرە';
 b.onclick=async()=>{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();b.disabled=true;b.textContent='…';
-try{const {audio}=await post({tts:text.slice(0,1500)});const bytes=Uint8Array.from(atob(audio),c=>c.charCodeAt(0));
+try{const {audio}=await post({tts:text.slice(0,1500),voice:cfg.voice});const bytes=Uint8Array.from(atob(audio),c=>c.charCodeAt(0));
 const src=ac.createBufferSource();src.buffer=await ac.decodeAudioData(bytes.buffer);src.connect(ac.destination);src.start();b.textContent='🔊 گوێ بگرە'}catch(e){b.textContent='دەنگ بەردەست نییە'}
 b.disabled=false};
 $('log').appendChild(b);$('log').scrollTop=1e9}
@@ -105,6 +118,39 @@ out.textContent=text;speaker(text);history.push({role:'user',content:shown},{rol
 }catch(s){out.textContent=s===429?'زۆر داواکاری نێردرا، کەمێک چاوەڕێ بکە.':'وەڵام نەهات. دووبارە هەوڵ بدەرەوە.'}
 busy=false;$('log').scrollTop=1e9;
 }
+let call=0,mic=null,playing=null;
+const say=(t,think)=>{$('state').textContent=t;$('orb').classList.toggle('think',!!think);$('orb').style.transform=''};
+function hang(){call=0;mic?.getTracks().forEach(t=>t.stop());try{playing?.stop()}catch(e){}$('phone').hidden=true;draw()}
+function listen(id){return new Promise(async(ok,no)=>{try{
+mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+if(id!==call){mic.getTracks().forEach(t=>t.stop());return ok(null)}
+const an=ac.createAnalyser(),src=ac.createMediaStreamSource(mic);src.connect(an);
+const data=new Float32Array(an.fftSize),parts=[],m=new MediaRecorder(mic),start=Date.now();let heard=0,last=0;
+m.ondataavailable=e=>parts.push(e.data);
+m.onstop=async()=>{clearInterval(timer);src.disconnect();mic.getTracks().forEach(t=>t.stop());
+if(!heard||id!==call)return ok(null);const type=m.mimeType.split(';')[0];
+ok({mime:type==='audio/mp4'?'audio/m4a':type,data:await b64(new Blob(parts,{type}))})};
+const timer=setInterval(()=>{an.getFloatTimeDomainData(data);let v=0;for(const x of data)v+=x*x;v=Math.sqrt(v/data.length);
+const now=Date.now();if(v>.025){heard++;last=now}
+$('orb').style.transform=`scale(${1+Math.min(v*3,.35)})`;
+if(id!==call||(heard&&now-last>1500)||now-start>(heard?45000:15000))m.state!=='inactive'&&m.stop()},100);
+m.start();say('گوێم لێتە…')}catch(e){no(e)}})}
+const play=async b=>{const buf=await ac.decodeAudioData(Uint8Array.from(atob(b),c=>c.charCodeAt(0)).buffer);
+await new Promise(ok=>{playing=ac.createBufferSource();playing.buffer=buf;playing.connect(ac.destination);playing.onended=ok;playing.start();say('قسە دەکەم… (بۆ بڕین دەست لە بازنەکە بدە)')})};
+$('orb').onclick=()=>{try{playing?.stop()}catch(e){}};
+$('call').onclick=async()=>{if(busy||call)return;
+ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();
+const id=call=Date.now();$('phone').hidden=false;$('who').textContent=cfg.name;say('…',true);let quiet=0;
+while(id===call){
+try{const f=await listen(id);if(id!==call)break;
+if(!f){if(++quiet>3){hang();break}continue}quiet=0;say('بیر دەکەمەوە…',true);
+const messages=[...history.slice(-10),{role:'user',content:''}].map(m=>({role:m.role,content:m.content.slice(0,2000)}));
+const {text,heard}=await post({cfg:{...cfg,style:(cfg.style+' Phone call: answer in 1-3 short natural spoken sentences, no lists or symbols.').trim()},messages,file:f});
+if(id!==call)break;history.push({role:'user',content:heard||'🎤'},{role:'assistant',content:text});save();
+const {audio}=await post({tts:text.slice(0,1500),voice:cfg.voice});
+if(id===call)await play(audio);
+}catch(e){if(id!==call)break;say(e===429?'سنووری بەکارهێنان پڕ بووە':'هەڵەیەک ڕوویدا');await new Promise(r=>setTimeout(r,2500));hang()}}};
+$('end').onclick=hang;
 $('f').onsubmit=e=>{e.preventDefault();send()};
 </script>
 </body>
