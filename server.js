@@ -108,7 +108,7 @@ If asked to make or change a game, reply with one short sentence, then ONE compl
         }
         return res.end();
       }
-      const parts = (await (await ask('generateContent', { systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { maxOutputTokens: 8000 } })).json()).candidates?.[0]?.content?.parts || [];
+      const parts = (await (await ask('generateContent', { systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: phone ? { maxOutputTokens: 600, thinkingConfig: { thinkingLevel: 'minimal' } } : { maxOutputTokens: 8000 } })).json()).candidates?.[0]?.content?.parts || [];
       const text = parts.filter(p => !p.thought).map(p => p.text || '').join('') || 'ناتوانم وەڵامی ئەمە بدەمەوە.';
       const at = audio ? text.indexOf('###') : -1;
       send(res, 200, JSON.stringify(at < 0 ? { text } : { heard: text.slice(0, at).trim(), text: text.slice(at + 3).trim() }));
