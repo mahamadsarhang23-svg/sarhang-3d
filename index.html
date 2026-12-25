@@ -125,7 +125,7 @@ body{font-weight:500;font-size:17.5px}
 <div id="phone" hidden><b id="who"></b><div id="orb"></div><span id="state" aria-live="polite"></span><button id="end">کۆتایی پەیوەندی</button></div>
 <div id="game" hidden><button id="shut">✕ داخستن</button><iframe id="frame" sandbox="allow-scripts" title="یاری"></iframe></div>
 <dialog id="side"><div id="panel"><div class="top"><b>Sarhang</b><button id="shutside" aria-label="داخستن">✕</button></div>
-<div id="chats"></div><a id="video" href="https://labs.google/flow" target="_blank" rel="noopener">🎬 ڤیدیۆی AI</a><div class="top"><button id="cfg" hidden>⚙ ڕێکخستن</button><span></span><button id="fresh" class="send">＋ چاتی نوێ</button></div></div></dialog>
+<div id="chats"></div><a id="video" href="https://labs.google/flow" target="_blank" rel="noopener">🎬 ڤیدیۆی AI</a><div class="top" dir="ltr"><button id="me" type="button" aria-label="Settings">S</button><button id="cfg" hidden>⚙ ڕێکخستن</button><span></span><button id="fresh" class="send">＋ چاتی نوێ</button></div></div></dialog>
 <dialog id="set"><form method="dialog" style="display:block">
 <label>ناو <input id="name" maxlength="30"></label>
 <label>کەسایەتی <input id="style"></label>
@@ -346,6 +346,36 @@ catch(e){if(id!==call)break;say(text);await new Promise(r=>setTimeout(r,Math.min
 $('end').onclick=hang;
 $('shut').onclick=()=>{$('game').hidden=true;$('frame').srcdoc=''};
 $('f').onsubmit=e=>{e.preventDefault();send()};
+</script>
+<dialog id="set"><div class="top"><b id="sh">ڕێکخستن</b><button type="button" id="sx">✕</button></div><div id="sb"></div></dialog>
+<style>
+#me{width:46px;height:46px;border-radius:50%;padding:0;font-weight:800}
+#set{width:100%;max-width:520px;height:100%;max-height:100%;margin:auto;border:0;background:var(--bg);color:var(--ink);padding:calc(14px + env(safe-area-inset-top)) 16px 30px}
+#sb>button,#sb label{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;margin:8px 0;padding:13px 16px}
+#sb textarea{width:100%}#sb p{margin:12px 4px}
+html.light{color-scheme:light;--bg:#fff;--card:#f1f2f4;--ink:#1c1e22;--line:#dfe1e5;--acc:#1c1e22;--on:#fff}
+html.big body{font-size:20px}html.quiet #log .say{display:none}
+</style>
+<script>
+(()=>{const g=id=>document.getElementById(id);let u={};try{u=JSON.parse(localStorage.getItem('me'))||{}}catch(e){}
+const keep=()=>{try{localStorage.setItem('me',JSON.stringify(u))}catch(e){}},apply=()=>{for(const k of['light','big','quiet'])document.documentElement.classList.toggle(k,!!u[k])};apply();
+const real=window.fetch;window.fetch=(url,o)=>{if(url==='/api/chat'&&(u.nick||u.how)){const b=JSON.parse(o.body);b.me=(u.nick?'Call the user '+u.nick+'. ':'')+(u.how||'');o={...o,body:JSON.stringify(b)}}return real(url,o)};
+const add=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;g('sb').append(e);return e};
+const check=(k,t)=>{const l=add('label',t),i=document.createElement('input');i.type='checkbox';i.checked=!!u[k];i.onchange=()=>{u[k]=i.checked;keep();apply()};l.append(i)};
+const field=(k,t,tag)=>{add('p',t);const i=add(tag,'');i.value=u[k]||'';i.style.width='100%';i.maxLength=300;i.oninput=()=>{u[k]=i.value;keep()}};
+const pages={'👤 هەژمار':()=>{field('nick','ناوی خۆت','input');add('p','هەژمار و چوونەژوورەوە نییە. زانیارییەکانت لەسەر ئەم مۆبایلە پاشەکەوت دەبن.')},
+'💳 پارەدان':()=>add('p','لەم سایتەدا هیچ پارەدانێک لە بەکارهێنەر وەرناگیرێت.'),
+'🎨 ڕووخسار':()=>{check('light','ڕووناک');check('big','نووسینی گەورە')},
+'🛎️ سەرهەنگی تۆ':()=>field('how','چۆن وەڵامت بداتەوە؟','textarea'),
+'🧰 تواناکان':()=>check('quiet','شاردنەوەی دوگمەی گوێگرتن'),
+'🔔 ئاگادارکردنەوە':()=>add('p','هێشتا ئاگادارکردنەوە بەردەست نییە.'),
+'🔒 تایبەتمەندی':()=>{add('p','چاتەکان لەسەر مۆبایلەکەت پاشەکەوت دەبن، بەڵام پەیامەکان بۆ Google Gemini دەنێردرێن. شتی نهێنی مەنێرە.');add('button','🗑 سڕینەوەی هەموو چاتەکان').onclick=()=>{if(!confirm('هەموو چاتەکان بسڕدرێنەوە؟'))return;for(const k of['chats','chat','cur'])localStorage.removeItem(k);location.reload()}},
+'🤍 ئاسوودەیی':()=>check('rest','دوای 30 خولەک بیرم بخەرەوە پشوو بدەم'),
+'🔌 پێوەکراوەکان':()=>add('p','ئێستا هیچ پێوەکراوێکی دەرەکی نییە.')};
+const home=()=>{g('sh').textContent='ڕێکخستن';g('sb').textContent='';for(const [name,fn] of Object.entries(pages))add('button',name).onclick=()=>{g('sh').textContent=name;g('sb').textContent='';fn()}};
+g('me').onclick=()=>{g('side').close();home();g('set').showModal()};
+g('sx').onclick=()=>g('sh').textContent==='ڕێکخستن'?g('set').close():home();
+let min=0;setInterval(()=>{if(document.hidden||!u.rest)return;if(++min>=30){min=0;alert('کەمێک پشوو بدە ☕')}},60000)})();
 </script>
 </body>
 </html>

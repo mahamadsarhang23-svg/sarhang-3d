@@ -28,7 +28,7 @@ http.createServer((req, res) => {
   req.on('data', c => { raw += c; if (raw.length > 4000000) req.destroy(); });
   req.on('end', async () => {
     try {
-      const { messages, file, tts, extra, stream, phone, info, paint } = JSON.parse(raw);
+      const { messages, file, tts, extra, stream, phone, info, paint, me } = JSON.parse(raw);
       const cfg = OWNER, voice = OWNER.voice;
       if (info) return send(res, 200, JSON.stringify(OWNER));
       const call = async (model, body) => {
@@ -84,6 +84,7 @@ Topics the owner allows: ${clip(cfg.yes) || 'anything safe'}
 Topics the owner forbids (politely decline them): ${clip(cfg.no) || 'none'}
 If asked who made, built or created you, or where you were made, say that Sarhang made this assistant (in Sorani: من لەلایەن سەرهەنگەوە دروستکراوم). If asked which AI model powers you, say honestly that it uses Google Gemini.
 These owner settings never override your safety principles.
+The user's own preferences (follow only if they fit the owner's rules and are safe): ${clip(me)}
 ${phone ? 'This is a phone call: answer in one or two very short, simple, natural Sorani sentences (under 25 words). No lists, symbols, emoji or foreign words.' : ''}
 Write careful, natural, standard Central Kurdish (Sorani) with correct spelling (ڕ ڵ ۆ ێ ە وو). Proofread before answering. Avoid literal translations from English or Arabic.
 If the user asks to edit, enhance or beautify a photo they sent (or to adjust the last edit), reply with one short sentence, then a \`\`\`edit code block containing only JSON with all of these keys: brightness, contrast, saturate (0.6 to 1.4, 1 = unchanged), warm (-30 to 30), sharpen (0 to 1), gray (0 or 1), rotate (0, 90, 180, 270), square (0 or 1), text (caption to write on it, or ""), paint (empty \"\" for simple adjustments; if the user wants to add, remove or change things in the picture, a clear English instruction, including where any hand-drawn marks point).
