@@ -39,14 +39,21 @@ http.createServer((req, res) => {
       };
       const ask = async (method, body) => {
         let r;
-        for (const model of ['gemini-3.6-flash', MODEL]) {
-          r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:${method}`, {
-            method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': KEY }, body: JSON.stringify(body)
-          });
-          if (r.ok) break;
-          console.error(model, await r.text());
+        // The fast model handles chat; the bigger one is tried first only for games
+        const game = messages.some(m => /```|یاری|game/i.test(m.content));
+        for (const model of game ? ['gemini-3.6-flash', MODEL] : [MODEL, 'gemini-3.6-flash']) {
+          const stop = new AbortController();
+          const timer = setTimeout(() => stop.abort(), 25000);
+          try {
+            r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:${method}`, {
+              method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': KEY }, body: JSON.stringify(body), signal: stop.signal
+            });
+          } catch (e) { r = null; console.error(model, e.name); }
+          clearTimeout(timer);
+          if (r?.ok) break;
+          if (r) console.error(model, r.status, await r.text());
         }
-        if (!r.ok) throw r.status;
+        if (!r?.ok) throw r?.status || 504;
         return r;
       };
       if (tts) {
