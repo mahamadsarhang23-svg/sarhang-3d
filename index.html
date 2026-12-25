@@ -130,6 +130,7 @@ body,#log p{font-family:'Noto Kufi Arabic',Vazirmatn,sans-serif;font-weight:500}
 <label>کەسایەتی <input id="style"></label>
 <label>ڕێگەپێدراو <textarea id="yes" rows="2"></textarea></label>
 <label>قەدەخە <textarea id="no" rows="2"></textarea></label>
+<label>زمان / Language <select id="lang"><option value="auto">Auto</option><option value="ku">کوردی</option><option value="en">English</option></select></label>
 <label>دەنگ <select id="voice"><option value="Kore">Kore</option><option value="Aoede">Aoede</option><option value="Puck">Puck</option><option value="Charon">Charon</option></select></label>
 <button type="button" id="publish">بڵاوکردنەوە بۆ هەمووان</button>
 <button class="send">تەواو</button>
@@ -206,7 +207,11 @@ b.onclick=()=>c.toBlob(async blob=>{const f=new File([blob],'sarhang.jpg',{type:
 if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}}else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=f.name;a.click()}},'image/jpeg',.92);
 p.append(im,b)}catch(e){p.append(' (دەستکارییەکە سەرکەوتوو نەبوو)')}}
 function line(t,me){$('hello')?.remove();const p=document.createElement('p');if(me)p.className='me';$('log').appendChild(p);if(me)p.textContent=t;else show(p,t);$('log').scrollTop=1e9;return p}
-function draw(){$('title').textContent=cfg.name==='Sarhang'?'سەرهەنگ':cfg.name;$('log').innerHTML='';
+// English interface when the owner picks English
+function english(){const en=cfg.lang==='en';$('msg').placeholder=en?'Ask anything…':'هەرچی دەتەوێت بپرسە';$('msg').dir=en?'ltr':'auto';
+const h=$('hello');if(!en||!h)return;[...h.childNodes].find(n=>n.nodeType===3).textContent='Hello! How can I help you?';
+h.dir='ltr';h.querySelectorAll('#quick button').forEach((b,i)=>b.textContent=['🖼️ Edit a photo','🎮 Make a game','💡 Ask a question','🎙️ Voice call'][i])}
+function draw(){queueMicrotask(english);$('title').textContent=cfg.name==='Sarhang'?'سەرهەنگ':cfg.name;$('log').innerHTML='';
 if(history.length)history.forEach(m=>line(m.content,m.role==='user'));
 else{const d=document.createElement('div');d.id='hello';d.textContent='سڵاو! چۆن یارمەتیت بدەم؟';
 const g=document.createElement('div');g.id='quick';
@@ -225,7 +230,7 @@ x.fillStyle=`hsla(${165+m*105},85%,65%,.5)`;x.fillRect(px,py,2,2)}}
 x.strokeStyle='#67e8f955';x.lineWidth=2;x.beginPath();x.arc(300,300,228,0,7);x.stroke();
 if(!still)requestAnimationFrame(frame)};
 requestAnimationFrame(frame)}
-cfg.voice=cfg.voice||'Kore';
+cfg.voice=cfg.voice||'Kore';cfg.lang=cfg.lang||'auto';$('lang').value=cfg.lang;$('lang').onchange=()=>{cfg.lang=$('lang').value;save();draw()};
 ['name','style','yes','no','voice'].forEach(k=>{$(k).value=cfg[k];$(k).oninput=()=>{cfg[k]=$(k).value;$('title').textContent=cfg.name==='Sarhang'?'سەرهەنگ':cfg.name;save()}});
 $('open').onclick=()=>{list();$('side').showModal()};
 $('side').onclick=e=>{if(e.target===$('side'))$('side').close()};
@@ -256,8 +261,8 @@ del.onclick=()=>{if(busy||!confirm('ئەم چاتە بسڕدرێتەوە؟'))ret
 row.append(go,pin,del);$('chats').appendChild(row)};
 for(const [t,pinned] of [['هەڵواسراو',true],['دواییەکان',false]]){const g=chats.filter(c=>!!c.pin===pinned);if(g.length){head(t);g.forEach(item)}}}
 // Settings come from the server, so they are the same for everyone
-post({info:true}).then(o=>{Object.assign(cfg,o);['name','style','yes','no','voice'].forEach(k=>$(k).value=cfg[k]);$('title').textContent=cfg.name==='Sarhang'?'سەرهەنگ':cfg.name}).catch(()=>{});
-$('publish').onclick=async()=>{const t=JSON.stringify({name:cfg.name,style:cfg.style,yes:cfg.yes,no:cfg.no,voice:cfg.voice},null,2);
+post({info:true}).then(o=>{Object.assign(cfg,o);cfg.lang=cfg.lang||'auto';$('lang').value=cfg.lang;if($('hello'))setTimeout(draw);['name','style','yes','no','voice'].forEach(k=>$(k).value=cfg[k]);$('title').textContent=cfg.name==='Sarhang'?'سەرهەنگ':cfg.name}).catch(()=>{});
+$('publish').onclick=async()=>{const t=JSON.stringify({name:cfg.name,style:cfg.style,yes:cfg.yes,no:cfg.no,voice:cfg.voice,lang:cfg.lang},null,2);
 try{await navigator.clipboard.writeText(t)}catch(e){prompt('ئەمە کۆپی بکە',t)}
 location.href='https://github.com/mahamadsarhang23-svg/sarhang-3d/edit/main/config.json'};
 
