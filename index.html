@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Sarhang</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@500;600;800&family=Noto+Kufi+Arabic:wght@800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;700&family=Vazirmatn:wght@500;700&display=swap">
 <style>
 :root{color-scheme:light;--bg:#fff;--card:#f1f2f4;--ink:#1c1e22;--line:#dfe1e5;--acc:#1c1e22;--on:#fff}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#17181b;--card:#25272b;--ink:#ececee;--line:#383b40;--acc:#ececee;--on:#17181b}}
@@ -101,17 +101,15 @@ header button{display:grid;place-items:center;background:#ffffff0f;border:1px so
 #f #row .send{background:linear-gradient(135deg,#14b8a6,#6366f1)}
 #f #row #call{box-shadow:0 0 18px #2dd4bf66;border-color:#5eead480}
 #f #row #mic.on{background:#d93a3a}
-body{font-weight:500;font-size:17.5px}
-#title,#hello{font-family:'Noto Kufi Arabic',Vazirmatn,sans-serif;font-weight:800}
-#title{font-size:1.45rem}
-#mark{position:fixed;inset:0;z-index:50;background:#0f1115;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom)}
-#mark>div{display:flex;justify-content:space-between;align-items:center;padding:10px 0}
-#mark section{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
-#mark canvas{max-width:100%;max-height:100%;touch-action:none}
-#mark button{font-size:20px}#mark button.on{border-color:#14b8a6;background:#14b8a633}
-#mark input{width:44px;height:44px;padding:2px}
-#title{font-size:0;gap:0}
-#title::before{width:44px;height:44px;border-radius:13px;font-size:23px}
+body,#log p{font-family:'Noto Kufi Arabic',Vazirmatn,sans-serif;font-weight:500}
+#draw{position:fixed;inset:0;z-index:7;background:#000;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom)}
+#draw[hidden]{display:none}
+#pad{margin:auto;max-width:100%;max-height:calc(100% - 120px);min-height:0;touch-action:none}
+#tools{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:10px 0}
+#tools .dot{width:38px;height:38px;border-radius:50%;padding:0;border:2px solid #fff8}
+#log p{font-weight:700;font-size:1.02rem;line-height:2}
+#log p.me{background:linear-gradient(135deg,#14b8a638,#6366f150);border:1px solid #ffffff1f}
+#log{position:relative;z-index:1}
 </style>
 </head>
 <body>
@@ -125,7 +123,7 @@ body{font-weight:500;font-size:17.5px}
 <div id="phone" hidden><b id="who"></b><div id="orb"></div><span id="state" aria-live="polite"></span><button id="end">کۆتایی پەیوەندی</button></div>
 <div id="game" hidden><button id="shut">✕ داخستن</button><iframe id="frame" sandbox="allow-scripts" title="یاری"></iframe></div>
 <dialog id="side"><div id="panel"><div class="top"><b>Sarhang</b><button id="shutside" aria-label="داخستن">✕</button></div>
-<div id="chats"></div><a id="video" href="https://labs.google/flow" target="_blank" rel="noopener">🎬 ڤیدیۆی AI</a><div class="top" dir="ltr"><button id="me" type="button" aria-label="Settings">S</button><button id="cfg" hidden>⚙ ڕێکخستن</button><span></span><button id="fresh" class="send">＋ چاتی نوێ</button></div></div></dialog>
+<div id="chats"></div><a id="video" href="https://labs.google/flow" target="_blank" rel="noopener">🎬 ڤیدیۆی AI</a><div class="top"><button id="cfg" hidden>⚙ ڕێکخستن</button><span></span><button id="fresh" class="send">＋ چاتی نوێ</button></div></div></dialog>
 <dialog id="set"><form method="dialog" style="display:block">
 <label>ناو <input id="name" maxlength="30"></label>
 <label>کەسایەتی <input id="style"></label>
@@ -135,6 +133,7 @@ body{font-weight:500;font-size:17.5px}
 <button type="button" id="publish">بڵاوکردنەوە بۆ هەمووان</button>
 <button class="send">تەواو</button>
 </form></dialog>
+<div id="draw" hidden><canvas id="pad"></canvas><div id="tools"></div></div>
 <script>
 const $=id=>document.getElementById(id);
 const post=async body=>{const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw r.status;return r.json()};
@@ -159,6 +158,33 @@ const btn=(label,fn)=>{const b=document.createElement('button');b.type='button';
 btn('▶ یاریکردن',()=>{$('frame').srcdoc=code;$('game').hidden=false});
 btn('⬇ دابەزاندن',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([code],{type:'text/html'}));a.download='game.html';a.click()});
 p.appendChild(row)}
+// Draw on a photo before sending it, or ask AI to edit it
+function openDraw(i){const k=Math.min(1,1280/Math.max(i.width,i.height)),c=$('pad'),x=c.getContext('2d');c.width=i.width*k;c.height=i.height*k;
+let strokes=[],now=null,color='#ff3b30';
+const paint=()=>{x.drawImage(i,0,0,c.width,c.height);x.lineCap=x.lineJoin='round';x.lineWidth=Math.max(4,c.width/110);
+for(const s of strokes){x.strokeStyle=s.color;x.beginPath();s.pts.forEach((p,n)=>x[n?'lineTo':'moveTo'](...p));x.stroke()}};
+const at=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);now={color,pts:[at(e),at(e)]};strokes.push(now);paint()};
+c.onpointermove=e=>{if(now){now.pts.push(at(e));paint()}};c.onpointerup=c.onpointercancel=()=>now=null;
+const close=()=>{$('draw').hidden=true;URL.revokeObjectURL(i.src)};
+const bar=$('tools');bar.innerHTML='';
+const btn=(label,fn,bg)=>{const b=document.createElement('button');b.type='button';b.textContent=label;if(bg)b.style.background=bg;b.onclick=fn;bar.appendChild(b);return b};
+for(const col of ['#ff3b30','#ffd60a','#30d158','#0a84ff','#ffffff'])btn('',e=>{color=col},col).className='dot';
+btn('↩️',()=>{strokes.pop();paint()});btn('✕',close);
+const attach=()=>{const url=c.toDataURL('image/jpeg',.85),big=document.createElement('canvas');big.width=c.width;big.height=c.height;big.getContext('2d').drawImage(i,0,0,c.width,c.height);file={mime:'image/jpeg',data:url.split(',')[1],url,big}};
+btn('✓ هاوپێچی بکە',()=>{attach();note('وێنە هەڵبژێردرا ✓');close()});
+btn('✨ دەستکاریی AI',async()=>{const q=$('msg').value.trim()||prompt('چی لە وێنەکە بکەم؟');if(!q||busy)return;
+attach();const f=file;file=null;close();busy=true;$('msg').value='';
+const mine=line(q,true),im=new Image();im.src=f.url;mine.prepend(im);const out=line('…');
+try{const r=await post({messages:[],img:{data:f.data,prompt:q}});if(!r.image)throw 0;
+show(out,'فەرموو:');const pic=new Image();pic.src=`data:${r.mime};base64,${r.image}`;
+const b=document.createElement('button');b.type='button';b.textContent='⬇ پاشەکەوتی بکە';b.style.display='block';
+b.onclick=async()=>{const blob=await(await fetch(pic.src)).blob(),fl=new File([blob],'sarhang.png',{type:blob.type});
+if(navigator.canShare?.({files:[fl]}))navigator.share({files:[fl]}).catch(()=>{});else{const a=document.createElement('a');a.href=pic.src;a.download=fl.name;a.click()}};
+out.append(pic,b);history.push({role:'user',content:q},{role:'assistant',content:'🖼 وێنەکە دەستکاری کرا'});save()}
+catch(s){show(out,s===429?'سنووری وێنە پڕ بووە.':'دەستکاریی AI سەرکەوتوو نەبوو. پێویستی بە billing هەیە، یان داواکارییەکە ڕەتکرایەوە.')}
+busy=false},'linear-gradient(135deg,#14b8a6,#6366f1)');
+$('draw').hidden=false;paint()}
 let photo=null;
 function edit(o){const n=(v,d,lo,hi)=>Math.min(hi,Math.max(lo,Number.isFinite(+v)?+v:d));
 const turn=[90,180,270].includes(+o.rotate)?+o.rotate:0,sw=turn%180?photo.height:photo.width,sh=turn%180?photo.width:photo.height;
@@ -173,19 +199,13 @@ if(o.text){const f=Math.round(c.width/14);x.font=`bold ${f}px sans-serif`;x.text
 return c}
 function result(p,t){const m=t.match(/```edit\s*([\s\S]*?)```/);if(!m)return;
 if(!photo){p.append(' (وێنەکە دووبارە بنێرەوە)');return}
-try{const o=JSON.parse(m[1]);if(o.paint){paint(p,o.paint);return}show1(p,edit(o))}catch(e){p.append(' (دەستکارییەکە سەرکەوتوو نەبوو)')}}
-async function paint(p,what){const w=document.createElement('small');w.textContent=' ⏳ وێنەکە دەستکاری دەکرێت…';p.append(w);
-try{const k=Math.min(1,1280/Math.max(photo.width,photo.height)),s=document.createElement('canvas');s.width=photo.width*k;s.height=photo.height*k;s.getContext('2d').drawImage(photo,0,0,s.width,s.height);
-const r=await post({paint:what,file:{mime:'image/jpeg',data:s.toDataURL('image/jpeg',.85).split(',')[1]}}),i=new Image();i.src=`data:${r.mimeType};base64,${r.data}`;await i.decode();
-const c=document.createElement('canvas');c.width=i.width;c.height=i.height;c.getContext('2d').drawImage(i,0,0);photo=c;w.remove();show1(p,c)}
-catch(e){w.textContent=' (زیادکردن/لابردن سەرنەکەوت. ئەم تایبەتمەندییە پێویستی بە Billing هەیە لە Google AI Studio.)'}}
-function show1(p,c){const im=new Image(),b=document.createElement('button');im.src=c.toDataURL('image/jpeg',.92);
+try{const c=edit(JSON.parse(m[1])),im=new Image(),b=document.createElement('button');im.src=c.toDataURL('image/jpeg',.92);
 b.type='button';b.textContent='⬇ پاشەکەوتکردنی وێنە';b.style.display='block';
 b.onclick=()=>c.toBlob(async blob=>{const f=new File([blob],'sarhang.jpg',{type:'image/jpeg'});
 if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}}else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=f.name;a.click()}},'image/jpeg',.92);
-p.append(im,b)}
+p.append(im,b)}catch(e){p.append(' (دەستکارییەکە سەرکەوتوو نەبوو)')}}
 function line(t,me){$('hello')?.remove();const p=document.createElement('p');if(me)p.className='me';$('log').appendChild(p);if(me)p.textContent=t;else show(p,t);$('log').scrollTop=1e9;return p}
-function draw(){$('title').textContent=cfg.name;$('log').innerHTML='';
+function draw(){$('title').textContent=cfg.name==='Sarhang'?'سەرهەنگ':cfg.name;$('log').innerHTML='';
 if(history.length)history.forEach(m=>line(m.content,m.role==='user'));
 else{const d=document.createElement('div');d.id='hello';d.textContent='سڵاو! چۆن یارمەتیت بدەم؟';
 const g=document.createElement('div');g.id='quick';
@@ -205,7 +225,7 @@ x.strokeStyle='#67e8f955';x.lineWidth=2;x.beginPath();x.arc(300,300,228,0,7);x.s
 if(!still)requestAnimationFrame(frame)};
 requestAnimationFrame(frame)}
 cfg.voice=cfg.voice||'Kore';
-['name','style','yes','no','voice'].forEach(k=>{$(k).value=cfg[k];$(k).oninput=()=>{cfg[k]=$(k).value;$('title').textContent=cfg.name;save()}});
+['name','style','yes','no','voice'].forEach(k=>{$(k).value=cfg[k];$(k).oninput=()=>{cfg[k]=$(k).value;$('title').textContent=cfg.name==='Sarhang'?'سەرهەنگ':cfg.name;save()}});
 $('open').onclick=()=>{list();$('side').showModal()};
 $('side').onclick=e=>{if(e.target===$('side'))$('side').close()};
 $('shutside').onclick=()=>$('side').close();
@@ -228,7 +248,7 @@ del.onclick=()=>{if(busy||!confirm('ئەم چاتە بسڕدرێتەوە؟'))ret
 row.append(go,pin,del);$('chats').appendChild(row)};
 for(const [t,pinned] of [['هەڵواسراو',true],['دواییەکان',false]]){const g=chats.filter(c=>!!c.pin===pinned);if(g.length){head(t);g.forEach(item)}}}
 // Settings come from the server, so they are the same for everyone
-post({info:true}).then(o=>{Object.assign(cfg,o);['name','style','yes','no','voice'].forEach(k=>$(k).value=cfg[k]);$('title').textContent=cfg.name}).catch(()=>{});
+post({info:true}).then(o=>{Object.assign(cfg,o);['name','style','yes','no','voice'].forEach(k=>$(k).value=cfg[k]);$('title').textContent=cfg.name==='Sarhang'?'سەرهەنگ':cfg.name}).catch(()=>{});
 $('publish').onclick=async()=>{const t=JSON.stringify({name:cfg.name,style:cfg.style,yes:cfg.yes,no:cfg.no,voice:cfg.voice},null,2);
 try{await navigator.clipboard.writeText(t)}catch(e){prompt('ئەمە کۆپی بکە',t)}
 location.href='https://github.com/mahamadsarhang23-svg/sarhang-3d/edit/main/config.json'};
@@ -241,18 +261,8 @@ $('pick').onclick=()=>$('img').click();
 $('img').onchange=()=>{const f=$('img').files[0];if(!f)return;
 if(f.type.startsWith('video')){$('img').value='';video(f);return}
 const i=new Image();
-i.onload=()=>{markup(i,(i)=>{const c=document.createElement('canvas'),k=Math.min(1,1280/Math.max(i.width,i.height));c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);const url=c.toDataURL('image/jpeg',.8);
-const big=document.createElement('canvas'),m=Math.min(1,2048/Math.max(i.width,i.height));big.width=i.width*m;big.height=i.height*m;big.getContext('2d').drawImage(i,0,0,big.width,big.height);
-file={mime:'image/jpeg',data:url.split(',')[1],url,big};note('وێنە هەڵبژێردرا ✓')});URL.revokeObjectURL(i.src)};
+i.onload=()=>openDraw(i);
 i.onerror=()=>note('وێنەکە نەکرایەوە');i.src=URL.createObjectURL(f);$('img').value=''};
-function markup(img,done){const k=Math.min(1,2048/Math.max(img.width,img.height)),W=img.width*k,H=img.height*k,d=document.createElement('div');d.id='mark';
-d.innerHTML='<div><button data-x="no">✕</button><button data-x="ok">✓ تەواو</button></div><section><canvas></canvas></section><div><button data-t="pen" class="on">🖊️</button><button data-t="fine">✒️</button><button data-t="hi">🖍️</button><button data-t="rub">🧽</button><input type="color" value="#e53935" aria-label="ڕەنگ"></div>';
-document.body.append(d);const v=d.querySelector('canvas'),ink=document.createElement('canvas');v.width=ink.width=W;v.height=ink.height=H;
-const x=v.getContext('2d'),y=ink.getContext('2d'),paintAll=()=>{x.drawImage(img,0,0,W,H);x.drawImage(ink,0,0)};paintAll();let tool='pen',last=null;
-const at=e=>{const r=v.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]};
-const stroke=p=>{y.globalCompositeOperation=tool==='rub'?'destination-out':'source-over';y.strokeStyle=d.querySelector('input').value+(tool==='hi'?'18':'');y.lineCap=y.lineJoin='round';y.lineWidth=Math.max(W,H)*{pen:.008,fine:.003,hi:.03,rub:.04}[tool];y.beginPath();y.moveTo(...last);y.lineTo(...p);y.stroke();last=p;paintAll()};
-v.onpointerdown=e=>{v.setPointerCapture(e.pointerId);last=at(e);stroke(last)};v.onpointermove=e=>{if(last)stroke(at(e))};v.onpointerup=v.onpointercancel=()=>last=null;
-d.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.t){tool=b.dataset.t;d.querySelectorAll('[data-t]').forEach(n=>n.classList.toggle('on',n===b))}else{d.remove();if(b.dataset.x==='ok')done(v)}}}
 function wav(d){const b=new DataView(new ArrayBuffer(44+d.length*2)),w=(o,t)=>[...t].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));
 w(0,'RIFF');b.setUint32(4,36+d.length*2,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,16000,true);b.setUint32(28,32000,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,d.length*2,true);
 d.forEach((x,i)=>b.setInt16(44+i*2,Math.max(-1,Math.min(1,x))*32767,true));return new Blob([b],{type:'audio/wav'})}
@@ -326,7 +336,7 @@ ok({mime:type==='audio/mp4'?'audio/m4a':type,data:await b64(new Blob(parts,{type
 const timer=setInterval(()=>{an.getFloatTimeDomainData(data);let v=0;for(const x of data)v+=x*x;v=Math.sqrt(v/data.length);
 const now=Date.now();if(v>.025){heard++;last=now}
 $('orb').style.transform=`scale(${1+Math.min(v*3,.35)})`;
-if(id!==call||(heard&&now-last>600)||now-start>(heard?45000:15000))m.state!=='inactive'&&m.stop()},50);
+if(id!==call||(heard&&now-last>900)||now-start>(heard?45000:15000))m.state!=='inactive'&&m.stop()},100);
 m.start();say('گوێم لێتە…')}catch(e){no(e)}})}
 const play=async b=>{const buf=await ac.decodeAudioData(Uint8Array.from(atob(b),c=>c.charCodeAt(0)).buffer);
 await new Promise(ok=>{playing=ac.createBufferSource();playing.buffer=buf;playing.connect(ac.destination);playing.onended=ok;playing.start();say('قسە دەکەم… (بۆ بڕین دەست لە بازنەکە بدە)')})};
@@ -346,36 +356,6 @@ catch(e){if(id!==call)break;say(text);await new Promise(r=>setTimeout(r,Math.min
 $('end').onclick=hang;
 $('shut').onclick=()=>{$('game').hidden=true;$('frame').srcdoc=''};
 $('f').onsubmit=e=>{e.preventDefault();send()};
-</script>
-<dialog id="set"><div class="top"><b id="sh">ڕێکخستن</b><button type="button" id="sx">✕</button></div><div id="sb"></div></dialog>
-<style>
-#me{width:46px;height:46px;border-radius:50%;padding:0;font-weight:800}
-#set{width:100%;max-width:520px;height:100%;max-height:100%;margin:auto;border:0;background:var(--bg);color:var(--ink);padding:calc(14px + env(safe-area-inset-top)) 16px 30px}
-#sb>button,#sb label{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;margin:8px 0;padding:13px 16px}
-#sb textarea{width:100%}#sb p{margin:12px 4px}
-html.light{color-scheme:light;--bg:#fff;--card:#f1f2f4;--ink:#1c1e22;--line:#dfe1e5;--acc:#1c1e22;--on:#fff}
-html.big body{font-size:20px}html.quiet #log .say{display:none}
-</style>
-<script>
-(()=>{const g=id=>document.getElementById(id);let u={};try{u=JSON.parse(localStorage.getItem('me'))||{}}catch(e){}
-const keep=()=>{try{localStorage.setItem('me',JSON.stringify(u))}catch(e){}},apply=()=>{for(const k of['light','big','quiet'])document.documentElement.classList.toggle(k,!!u[k])};apply();
-const real=window.fetch;window.fetch=(url,o)=>{if(url==='/api/chat'&&(u.nick||u.how)){const b=JSON.parse(o.body);b.me=(u.nick?'Call the user '+u.nick+'. ':'')+(u.how||'');o={...o,body:JSON.stringify(b)}}return real(url,o)};
-const add=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;g('sb').append(e);return e};
-const check=(k,t)=>{const l=add('label',t),i=document.createElement('input');i.type='checkbox';i.checked=!!u[k];i.onchange=()=>{u[k]=i.checked;keep();apply()};l.append(i)};
-const field=(k,t,tag)=>{add('p',t);const i=add(tag,'');i.value=u[k]||'';i.style.width='100%';i.maxLength=300;i.oninput=()=>{u[k]=i.value;keep()}};
-const pages={'👤 هەژمار':()=>{field('nick','ناوی خۆت','input');add('p','هەژمار و چوونەژوورەوە نییە. زانیارییەکانت لەسەر ئەم مۆبایلە پاشەکەوت دەبن.')},
-'💳 پارەدان':()=>add('p','لەم سایتەدا هیچ پارەدانێک لە بەکارهێنەر وەرناگیرێت.'),
-'🎨 ڕووخسار':()=>{check('light','ڕووناک');check('big','نووسینی گەورە')},
-'🛎️ سەرهەنگی تۆ':()=>field('how','چۆن وەڵامت بداتەوە؟','textarea'),
-'🧰 تواناکان':()=>check('quiet','شاردنەوەی دوگمەی گوێگرتن'),
-'🔔 ئاگادارکردنەوە':()=>add('p','هێشتا ئاگادارکردنەوە بەردەست نییە.'),
-'🔒 تایبەتمەندی':()=>{add('p','چاتەکان لەسەر مۆبایلەکەت پاشەکەوت دەبن، بەڵام پەیامەکان بۆ Google Gemini دەنێردرێن. شتی نهێنی مەنێرە.');add('button','🗑 سڕینەوەی هەموو چاتەکان').onclick=()=>{if(!confirm('هەموو چاتەکان بسڕدرێنەوە؟'))return;for(const k of['chats','chat','cur'])localStorage.removeItem(k);location.reload()}},
-'🤍 ئاسوودەیی':()=>check('rest','دوای 30 خولەک بیرم بخەرەوە پشوو بدەم'),
-'🔌 پێوەکراوەکان':()=>add('p','ئێستا هیچ پێوەکراوێکی دەرەکی نییە.')};
-const home=()=>{g('sh').textContent='ڕێکخستن';g('sb').textContent='';for(const [name,fn] of Object.entries(pages))add('button',name).onclick=()=>{g('sh').textContent=name;g('sb').textContent='';fn()}};
-g('me').onclick=()=>{g('side').close();home();g('set').showModal()};
-g('sx').onclick=()=>g('sh').textContent==='ڕێکخستن'?g('set').close():home();
-let min=0;setInterval(()=>{if(document.hidden||!u.rest)return;if(++min>=30){min=0;alert('کەمێک پشوو بدە ☕')}},60000)})();
 </script>
 </body>
 </html>
