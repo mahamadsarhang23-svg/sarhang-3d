@@ -56,6 +56,7 @@ select{font:inherit;width:100%;color:var(--ink);background:var(--card);border:1p
 #chats button:first-child{flex:1;min-width:0;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:none}
 #chats button:first-child.now{background:var(--card)}
 #cfg[hidden]{display:none}
+#chats small{display:block;opacity:.6;margin:10px 4px 4px}
 </style>
 </head>
 <body>
@@ -68,14 +69,15 @@ select{font:inherit;width:100%;color:var(--ink);background:var(--card);border:1p
 </div>
 <div id="phone" hidden><b id="who"></b><div id="orb"></div><span id="state" aria-live="polite"></span><button id="end">کۆتایی پەیوەندی</button></div>
 <div id="game" hidden><button id="shut">✕ داخستن</button><iframe id="frame" sandbox="allow-scripts" title="یاری"></iframe></div>
-<dialog id="side"><div id="panel"><div class="top"><b>چاتەکان</b><button id="shutside" aria-label="داخستن">✕</button></div>
-<button id="fresh">＋ چاتی نوێ</button><div id="chats"></div><button id="cfg" hidden>⚙ ڕێکخستن</button></div></dialog>
+<dialog id="side"><div id="panel"><div class="top"><b>Sarhang</b><button id="shutside" aria-label="داخستن">✕</button></div>
+<div id="chats"></div><div class="top"><button id="cfg" hidden>⚙ ڕێکخستن</button><span></span><button id="fresh" class="send">＋ چاتی نوێ</button></div></div></dialog>
 <dialog id="set"><form method="dialog" style="display:block">
 <label>ناو <input id="name" maxlength="30"></label>
 <label>کەسایەتی <input id="style"></label>
 <label>ڕێگەپێدراو <textarea id="yes" rows="2"></textarea></label>
 <label>قەدەخە <textarea id="no" rows="2"></textarea></label>
 <label>دەنگ <select id="voice"><option value="Kore">Kore</option><option value="Aoede">Aoede</option><option value="Puck">Puck</option><option value="Charon">Charon</option></select></label>
+<button type="button" id="publish">بڵاوکردنەوە بۆ هەمووان</button>
 <button class="send">تەواو</button>
 </form></dialog>
 <script>
@@ -84,9 +86,9 @@ let cfg={name:'Sarhang',style:'',yes:'',no:''},history=[],busy=false;
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('bot'))||{});history=JSON.parse(localStorage.getItem('chat'))||[]}catch(e){}
 let chats=[],cur=Date.now();
 try{chats=JSON.parse(localStorage.getItem('chats'))||[];cur=+localStorage.getItem('cur')||cur}catch(e){}
-const store=()=>{for(;;){try{localStorage.setItem('chats',JSON.stringify(chats));return}catch(e){if(chats.length<2)return;chats.pop()}}};
+const store=()=>{for(;;){try{localStorage.setItem('chats',JSON.stringify(chats));return}catch(e){if(chats.length<2)return;let k=chats.length-1;while(k>0&&chats[k].pin)k--;chats.splice(k,1)}}};
 const save=()=>{try{localStorage.setItem('bot',JSON.stringify(cfg));localStorage.setItem('chat',JSON.stringify(history.slice(-30)));localStorage.setItem('cur',cur)}catch(e){}
-if(history.length){chats=[{id:cur,title:history[0].content.slice(0,35),msgs:history.slice(-30)},...chats.filter(c=>c.id!==cur)].slice(0,30);store()}};
+if(history.length){const old=chats.find(c=>c.id===cur);let n=0;chats=[{id:cur,title:history[0].content.slice(0,35),msgs:history.slice(-30),pin:old?.pin},...chats.filter(c=>c.id!==cur)].filter(c=>c.pin||++n<=30);store()}};
 function show(p,t){const i=t.indexOf('```html');if(i<0){p.textContent=t;return}
 const rest=t.slice(i+7),end=rest.indexOf('```');p.textContent=t.slice(0,i)+(end<0?'🎮 یارییەکە دروست دەکرێت…':'');
 if(end<0)return;const code=rest.slice(0,end).trim(),row=document.createElement('span');row.style.display='flex';row.style.gap='8px';
@@ -112,11 +114,21 @@ $('new').onclick=()=>{if(busy)return;history=[];cur=Date.now();save();draw()};
 if(history.length&&!chats.some(c=>c.id===cur))save();
 function list(){$('chats').innerHTML='';
 if(!chats.length)$('chats').textContent='هێشتا هیچ چاتێک نییە';
-for(const c of chats){const row=document.createElement('div'),go=document.createElement('button'),del=document.createElement('button');
-go.textContent=c.title;go.className=c.id===cur?'now':'';del.textContent='✕';del.setAttribute('aria-label','سڕینەوە');
+const head=t=>{const h=document.createElement('small');h.textContent=t;$('chats').appendChild(h)};
+const item=c=>{const row=document.createElement('div'),go=document.createElement('button'),pin=document.createElement('button'),del=document.createElement('button');
+go.textContent='💬 '+c.title;go.className=c.id===cur?'now':'';
+pin.textContent='📌';pin.style.opacity=c.pin?1:.35;pin.setAttribute('aria-label','هەڵواسین');del.textContent='✕';del.setAttribute('aria-label','سڕینەوە');
 go.onclick=()=>{if(busy)return;cur=c.id;history=[...c.msgs];save();draw();$('side').close()};
-del.onclick=()=>{if(busy)return;chats=chats.filter(x=>x.id!==c.id);store();if(c.id===cur){history=[];cur=Date.now();save();draw()}list()};
-row.append(go,del);$('chats').appendChild(row)}}
+pin.onclick=()=>{c.pin=!c.pin;store();list()};
+del.onclick=()=>{if(busy||!confirm('ئەم چاتە بسڕدرێتەوە؟'))return;chats=chats.filter(x=>x.id!==c.id);store();if(c.id===cur){history=[];cur=Date.now();save();draw()}list()};
+row.append(go,pin,del);$('chats').appendChild(row)};
+for(const [t,pinned] of [['هەڵواسراو',true],['دواییەکان',false]]){const g=chats.filter(c=>!!c.pin===pinned);if(g.length){head(t);g.forEach(item)}}}
+// Settings come from the server, so they are the same for everyone
+post({info:true}).then(o=>{Object.assign(cfg,o);['name','style','yes','no','voice'].forEach(k=>$(k).value=cfg[k]);$('title').textContent=cfg.name}).catch(()=>{});
+$('publish').onclick=async()=>{const t=JSON.stringify({name:cfg.name,style:cfg.style,yes:cfg.yes,no:cfg.no,voice:cfg.voice},null,2);
+try{await navigator.clipboard.writeText(t)}catch(e){prompt('ئەمە کۆپی بکە',t)}
+location.href='https://github.com/mahamadsarhang23-svg/sarhang-3d/edit/main/config.json'};
+
 draw();
 let file=null,rec=null,ac=null;
 const note=t=>$('note').textContent=t;
@@ -213,7 +225,7 @@ while(id===call){
 try{const f=await listen(id);if(id!==call)break;
 if(!f){if(++quiet>3){hang();break}continue}quiet=0;say('بیر دەکەمەوە…',true);
 const messages=[...history.slice(-10),{role:'user',content:''}].map(m=>({role:m.role,content:m.content.slice(0,2000)}));
-const {text,heard}=await post({cfg:{...cfg,style:(cfg.style+' Phone call: answer in 1-3 short natural spoken sentences, no lists or symbols.').trim()},messages,file:f});
+const {text,heard}=await post({messages,file:f,phone:true});
 if(id!==call)break;history.push({role:'user',content:heard||'🎤'},{role:'assistant',content:text});save();
 const {audio}=await post({tts:text.slice(0,1500),voice:cfg.voice});
 if(id===call)await play(audio);

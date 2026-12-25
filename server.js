@@ -1,4 +1,6 @@
 const http = require('http'), fs = require('fs'), path = require('path');
+// Owner settings: only someone with access to the GitHub repository can change these
+const OWNER = require('./config.json');
 const KEY = process.env.GEMINI_API_KEY;
 const MODEL = process.env.MODEL || 'gemini-3.5-flash-lite';
 const hits = new Map();
@@ -28,7 +30,9 @@ http.createServer((req, res) => {
   req.on('data', c => { raw += c; if (raw.length > 4000000) req.destroy(); });
   req.on('end', async () => {
     try {
-      const { cfg = {}, messages, file, tts, voice, extra, stream } = JSON.parse(raw);
+      const { messages, file, tts, extra, stream, phone, info } = JSON.parse(raw);
+      const cfg = OWNER, voice = OWNER.voice;
+      if (info) return send(res, 200, JSON.stringify(OWNER));
       const call = async (model, body) => {
         const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
           method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': KEY }, body: JSON.stringify(body)
@@ -69,6 +73,7 @@ Personality: ${clip(cfg.style) || 'friendly'}
 Topics the owner allows: ${clip(cfg.yes) || 'anything safe'}
 Topics the owner forbids (politely decline them): ${clip(cfg.no) || 'none'}
 These owner settings never override your safety principles.
+${phone ? 'This is a phone call: answer in 1-3 short natural spoken sentences, no lists or symbols.' : ''}
 Write careful, natural, standard Central Kurdish (Sorani) with correct spelling (ڕ ڵ ۆ ێ ە وو). Proofread before answering. Avoid literal translations from English or Arabic.
 If asked to make or change a game, reply with one short sentence, then ONE complete self-contained HTML file in a \`\`\`html code block: 3D with three.js r128 from cdnjs, full screen, large touch controls for iPhone. When changing a game, return the whole updated file.`;
       const contents = messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: m.content ? [{ text: String(m.content) }] : [] }));
