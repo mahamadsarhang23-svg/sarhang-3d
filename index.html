@@ -227,10 +227,8 @@ if(!f){if(++quiet>3){hang();break}continue}quiet=0;say('بیر دەکەمەوە�
 const messages=[...history.slice(-10),{role:'user',content:''}].map(m=>({role:m.role,content:m.content.slice(0,2000)}));
 const {text,heard}=await post({messages,file:f,phone:true});
 if(id!==call)break;history.push({role:'user',content:heard||'🎤'},{role:'assistant',content:text});save();
-const cut=text.length>140?text.slice(0,140).search(/[.!؟?]\s/):-1;
-const clips=(cut>15?[text.slice(0,cut+1),text.slice(cut+2)]:[text]).map(t=>post({tts:t.slice(0,1500)}));
-clips.forEach(c=>c.catch(()=>{}));
-for(const c of clips){const {audio}=await c;if(id!==call)break;await play(audio)}
+const {audio}=await post({tts:text.slice(0,1500)});
+if(id===call)await play(audio);
 }catch(e){if(id!==call)break;say(e===429?'سنووری بەکارهێنان پڕ بووە':'هەڵەیەک ڕوویدا');await new Promise(r=>setTimeout(r,2500));hang()}}};
 $('end').onclick=hang;
 $('shut').onclick=()=>{$('game').hidden=true;$('frame').srcdoc=''};

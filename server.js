@@ -44,16 +44,18 @@ http.createServer((req, res) => {
       const ask = async (method, body) => {
         let r;
         // The fast model handles chat; the bigger one is tried first only for games
-        const game = phone || messages.some(m => /```|یاری|game/i.test(m.content));
+        const game = !phone && messages.slice(-3).some(m => /```|یاری|game/i.test(m.content));
         for (const model of game ? ['gemini-3.6-flash', MODEL] : [MODEL, 'gemini-3.6-flash']) {
           const stop = new AbortController();
-          const timer = setTimeout(() => stop.abort(), 25000);
+          const t0 = Date.now();
+          const timer = setTimeout(() => stop.abort(), game ? 25000 : 10000);
           try {
             r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:${method}`, {
               method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': KEY }, body: JSON.stringify(body), signal: stop.signal
             });
           } catch (e) { r = null; console.error(model, e.name); }
           clearTimeout(timer);
+          console.log('time', model, r?.status, Date.now() - t0, 'ms');
           if (r?.ok) break;
           if (r) console.error(model, r.status, await r.text());
         }
@@ -97,7 +99,7 @@ If asked to make or change a game, reply with one short sentence, then ONE compl
         }
         return res.end();
       }
-      const parts = (await (await ask('generateContent', { systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { maxOutputTokens: 8000, ...(phone && { thinkingConfig: { thinkingLevel: 'low' } }) } })).json()).candidates?.[0]?.content?.parts || [];
+      const parts = (await (await ask('generateContent', { systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { maxOutputTokens: 8000 } })).json()).candidates?.[0]?.content?.parts || [];
       const text = parts.filter(p => !p.thought).map(p => p.text || '').join('') || 'ناتوانم وەڵامی ئەمە بدەمەوە.';
       const at = audio ? text.indexOf('###') : -1;
       send(res, 200, JSON.stringify(at < 0 ? { text } : { heard: text.slice(0, at).trim(), text: text.slice(at + 3).trim() }));
