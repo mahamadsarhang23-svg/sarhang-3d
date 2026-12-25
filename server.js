@@ -61,10 +61,12 @@ http.createServer((req, res) => {
         return r;
       };
       if (tts) {
-        const parts = await call('gemini-3.8-flash-lite-tts', {
+        const body = {
           contents: [{ role: 'user', parts: [{ text: String(tts).slice(0, 1500) }] }],
           generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: ['Kore', 'Aoede', 'Puck', 'Charon'].includes(voice) ? voice : 'Kore' } } } }
-        });
+        };
+        // Each voice model has its own Google quota: if one is full, use the other
+        const parts = await call('gemini-3.8-flash-lite-tts', body).catch(() => call('gemini-3.8-flash-tts', body));
         return send(res, 200, JSON.stringify({ audio: parts.find(p => p.inlineData).inlineData.data }));
       }
       const clip = v => String(v || '').slice(0, 500);
