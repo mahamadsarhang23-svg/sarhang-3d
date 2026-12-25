@@ -30,9 +30,24 @@ http.createServer((req, res) => {
   req.on('data', c => { raw += c; if (raw.length > 4000000) req.destroy(); });
   req.on('end', async () => {
     try {
-      const { messages, file, tts, extra, stream, phone, info, img } = JSON.parse(raw);
+      const { messages, file, tts, extra, stream, phone, info, img, publish, pass } = JSON.parse(raw);
       const cfg = OWNER, voice = OWNER.voice;
       if (info) return send(res, 200, JSON.stringify(OWNER));
+      if (publish) {
+        const { ADMIN_PASSWORD, GITHUB_TOKEN } = process.env;
+        if (!ADMIN_PASSWORD || !GITHUB_TOKEN) return send(res, 501, '{}');
+        if (pass !== ADMIN_PASSWORD) { await new Promise(r => setTimeout(r, 2000)); return send(res, 401, '{}'); }
+        const next = {};
+        for (const k of ['name', 'style', 'yes', 'no', 'voice', 'lang']) next[k] = String(publish[k] ?? '').slice(0, 2000);
+        const url = 'https://api.github.com/repos/mahamadsarhang23-svg/sarhang-3d/contents/config.json';
+        const headers = { authorization: `Bearer ${GITHUB_TOKEN}`, 'user-agent': 'sarhang', accept: 'application/vnd.github+json' };
+        const old = await fetch(url, { headers });
+        if (!old.ok) return send(res, 502, '{}');
+        const put = await fetch(url, { method: 'PUT', headers, body: JSON.stringify({ message: 'Update settings', sha: (await old.json()).sha, content: Buffer.from(JSON.stringify(next, null, 2)).toString('base64') }) });
+        if (!put.ok) return send(res, 502, '{}');
+        Object.assign(OWNER, next);
+        return send(res, 200, '{"ok":true}');
+      }
       const call = async (model, body) => {
         const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
           method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': KEY }, body: JSON.stringify(body)

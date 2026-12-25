@@ -262,10 +262,13 @@ row.append(go,pin,del);$('chats').appendChild(row)};
 for(const [t,pinned] of [['هەڵواسراو',true],['دواییەکان',false]]){const g=chats.filter(c=>!!c.pin===pinned);if(g.length){head(t);g.forEach(item)}}}
 // Settings come from the server, so they are the same for everyone
 post({info:true}).then(o=>{Object.assign(cfg,o);cfg.lang=cfg.lang||'auto';$('lang').value=cfg.lang;if($('hello'))setTimeout(draw);['name','style','yes','no','voice'].forEach(k=>$(k).value=cfg[k]);$('title').textContent=cfg.name==='Sarhang'?'سەرهەنگ':cfg.name}).catch(()=>{});
-$('publish').onclick=async()=>{const t=JSON.stringify({name:cfg.name,style:cfg.style,yes:cfg.yes,no:cfg.no,voice:cfg.voice,lang:cfg.lang},null,2);
-try{await navigator.clipboard.writeText(t)}catch(e){prompt('ئەمە کۆپی بکە',t)}
-location.href='https://github.com/mahamadsarhang23-svg/sarhang-3d/edit/main/config.json'};
-
+$('publish').onclick=async()=>{const b=$('publish');let pass='';try{pass=localStorage.getItem('pass')||''}catch(e){}
+pass=pass||prompt('وشەی نهێنی admin');if(!pass)return;const label=b.textContent;b.disabled=true;b.textContent='…';
+try{await post({publish:{name:cfg.name,style:cfg.style,yes:cfg.yes,no:cfg.no,voice:cfg.voice,lang:cfg.lang},pass});
+try{localStorage.setItem('pass',pass)}catch(e){}alert('پاشەکەوت کرا ✓ دوای ۲ خولەک بۆ هەمووان دەگۆڕێت')}
+catch(s){if(s===401)try{localStorage.removeItem('pass')}catch(e){}
+alert(s===401?'وشەی نهێنی هەڵەیە':s===501?'هێشتا GITHUB_TOKEN و ADMIN_PASSWORD لە Vercel دانەنراون':'پاشەکەوت نەبوو، دووبارە هەوڵ بدە')}
+b.disabled=false;b.textContent=label};
 draw();
 let file=null,rec=null,ac=null;
 const note=t=>$('note').textContent=t;
