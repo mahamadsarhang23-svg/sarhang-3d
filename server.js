@@ -44,7 +44,7 @@ http.createServer((req, res) => {
       const ask = async (method, body) => {
         let r;
         // The fast model handles chat; the bigger one is tried first only for games
-        const game = messages.some(m => /```|یاری|game/i.test(m.content));
+        const game = phone || messages.some(m => /```|یاری|game/i.test(m.content));
         for (const model of game ? ['gemini-3.6-flash', MODEL] : [MODEL, 'gemini-3.6-flash']) {
           const stop = new AbortController();
           const timer = setTimeout(() => stop.abort(), 25000);
@@ -73,7 +73,7 @@ Personality: ${clip(cfg.style) || 'friendly'}
 Topics the owner allows: ${clip(cfg.yes) || 'anything safe'}
 Topics the owner forbids (politely decline them): ${clip(cfg.no) || 'none'}
 These owner settings never override your safety principles.
-${phone ? 'This is a phone call: answer in 1-3 short natural spoken sentences, no lists or symbols.' : ''}
+${phone ? 'This is a phone call: answer in one or two very short, simple, natural Sorani sentences (under 25 words). No lists, symbols, emoji or foreign words.' : ''}
 Write careful, natural, standard Central Kurdish (Sorani) with correct spelling (ڕ ڵ ۆ ێ ە وو). Proofread before answering. Avoid literal translations from English or Arabic.
 If asked to make or change a game, reply with one short sentence, then ONE complete self-contained HTML file in a \`\`\`html code block: 3D with three.js r128 from cdnjs, full screen, large touch controls for iPhone. When changing a game, return the whole updated file.`;
       const contents = messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: m.content ? [{ text: String(m.content) }] : [] }));
@@ -97,7 +97,7 @@ If asked to make or change a game, reply with one short sentence, then ONE compl
         }
         return res.end();
       }
-      const parts = (await (await ask('generateContent', { systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { maxOutputTokens: 8000 } })).json()).candidates?.[0]?.content?.parts || [];
+      const parts = (await (await ask('generateContent', { systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { maxOutputTokens: 8000, ...(phone && { thinkingConfig: { thinkingLevel: 'low' } }) } })).json()).candidates?.[0]?.content?.parts || [];
       const text = parts.filter(p => !p.thought).map(p => p.text || '').join('') || 'ناتوانم وەڵامی ئەمە بدەمەوە.';
       const at = audio ? text.indexOf('###') : -1;
       send(res, 200, JSON.stringify(at < 0 ? { text } : { heard: text.slice(0, at).trim(), text: text.slice(at + 3).trim() }));
