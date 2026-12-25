@@ -237,6 +237,13 @@ const own=()=>{let o=location.hash==='#sarhang-admin';try{if(o)localStorage.setI
 own();addEventListener('hashchange',own);
 $('new').onclick=()=>{if(busy)return;photo=null;history=[];cur=Date.now();save();draw()};
 if(history.length&&!chats.some(c=>c.id===cur))save();
+// After 30 minutes away, open a fresh chat; the old one stays in the list
+const seen=()=>{try{localStorage.setItem('seen',Date.now())}catch(e){}};
+const fresh30=()=>{let t=0;try{t=+localStorage.getItem('seen')}catch(e){}
+if(t&&Date.now()-t>18e5&&history.length&&!busy){save();history=[];cur=Date.now();save();draw()}seen()};
+document.addEventListener('visibilitychange',()=>document.hidden?seen():fresh30());
+addEventListener('pagehide',seen);setInterval(()=>{if(!document.hidden)seen()},60000);
+setTimeout(fresh30);
 function list(){$('chats').innerHTML='';
 if(!chats.length)$('chats').textContent='هێشتا هیچ چاتێک نییە';
 const head=t=>{const h=document.createElement('small');h.textContent=t;$('chats').appendChild(h)};
