@@ -47,6 +47,15 @@ select{font:inherit;width:100%;color:var(--ink);background:var(--card);border:1p
 #game{position:fixed;inset:0;z-index:6;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 #game[hidden]{display:none}
 #frame{flex:1;border:0;width:100%}
+#side{margin:0 0 0 auto;width:min(82vw,320px);height:100%;max-height:100%;padding:0;border-width:0 0 0 1px;border-radius:0}
+#panel{height:100%;display:flex;flex-direction:column;gap:10px;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
+.top{display:flex;justify-content:space-between;align-items:center}
+#chats{flex:1;overflow:auto}
+#chats div{display:flex;gap:6px;margin-bottom:6px}
+#chats button{border:0}
+#chats button:first-child{flex:1;min-width:0;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:none}
+#chats button:first-child.now{background:var(--card)}
+#cfg[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -59,6 +68,8 @@ select{font:inherit;width:100%;color:var(--ink);background:var(--card);border:1p
 </div>
 <div id="phone" hidden><b id="who"></b><div id="orb"></div><span id="state" aria-live="polite"></span><button id="end">کۆتایی پەیوەندی</button></div>
 <div id="game" hidden><button id="shut">✕ داخستن</button><iframe id="frame" sandbox="allow-scripts" title="یاری"></iframe></div>
+<dialog id="side"><div id="panel"><div class="top"><b>چاتەکان</b><button id="shutside" aria-label="داخستن">✕</button></div>
+<button id="fresh">＋ چاتی نوێ</button><div id="chats"></div><button id="cfg" hidden>⚙ ڕێکخستن</button></div></dialog>
 <dialog id="set"><form method="dialog" style="display:block">
 <label>ناو <input id="name" maxlength="30"></label>
 <label>کەسایەتی <input id="style"></label>
@@ -71,7 +82,11 @@ select{font:inherit;width:100%;color:var(--ink);background:var(--card);border:1p
 const $=id=>document.getElementById(id);
 let cfg={name:'Sarhang',style:'',yes:'',no:''},history=[],busy=false;
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('bot'))||{});history=JSON.parse(localStorage.getItem('chat'))||[]}catch(e){}
-const save=()=>{try{localStorage.setItem('bot',JSON.stringify(cfg));localStorage.setItem('chat',JSON.stringify(history.slice(-30)))}catch(e){}};
+let chats=[],cur=Date.now();
+try{chats=JSON.parse(localStorage.getItem('chats'))||[];cur=+localStorage.getItem('cur')||cur}catch(e){}
+const store=()=>{for(;;){try{localStorage.setItem('chats',JSON.stringify(chats));return}catch(e){if(chats.length<2)return;chats.pop()}}};
+const save=()=>{try{localStorage.setItem('bot',JSON.stringify(cfg));localStorage.setItem('chat',JSON.stringify(history.slice(-30)));localStorage.setItem('cur',cur)}catch(e){}
+if(history.length){chats=[{id:cur,title:history[0].content.slice(0,35),msgs:history.slice(-30)},...chats.filter(c=>c.id!==cur)].slice(0,30);store()}};
 function show(p,t){const i=t.indexOf('```html');if(i<0){p.textContent=t;return}
 const rest=t.slice(i+7),end=rest.indexOf('```');p.textContent=t.slice(0,i)+(end<0?'🎮 یارییەکە دروست دەکرێت…':'');
 if(end<0)return;const code=rest.slice(0,end).trim(),row=document.createElement('span');row.style.display='flex';row.style.gap='8px';
@@ -85,11 +100,23 @@ if(history.length)history.forEach(m=>line(m.content,m.role==='user'));
 else{const d=document.createElement('div');d.id='hello';d.textContent='سڵاو، چۆن یارمەتیت بدەم؟';$('log').appendChild(d)}}
 cfg.voice=cfg.voice||'Kore';
 ['name','style','yes','no','voice'].forEach(k=>{$(k).value=cfg[k];$(k).oninput=()=>{cfg[k]=$(k).value;$('title').textContent=cfg.name;save()}});
-$('open').onclick=()=>$('set').showModal();
+$('open').onclick=()=>{list();$('side').showModal()};
+$('side').onclick=e=>{if(e.target===$('side'))$('side').close()};
+$('shutside').onclick=()=>$('side').close();
+$('fresh').onclick=()=>{$('new').click();$('side').close()};
+$('cfg').onclick=()=>{$('side').close();$('set').showModal()};
 // The menu shows only on a device that has opened the owner link
-const own=()=>{let o=location.hash==='#sarhang-admin';try{if(o)localStorage.setItem('owner','1');o=o||localStorage.getItem('owner')==='1'}catch(e){}$('open').style.visibility=o?'visible':'hidden'};
+const own=()=>{let o=location.hash==='#sarhang-admin';try{if(o)localStorage.setItem('owner','1');o=o||localStorage.getItem('owner')==='1'}catch(e){}$('cfg').hidden=!o};
 own();addEventListener('hashchange',own);
-$('new').onclick=()=>{if(busy)return;history=[];save();draw()};
+$('new').onclick=()=>{if(busy)return;history=[];cur=Date.now();save();draw()};
+if(history.length&&!chats.some(c=>c.id===cur))save();
+function list(){$('chats').innerHTML='';
+if(!chats.length)$('chats').textContent='هێشتا هیچ چاتێک نییە';
+for(const c of chats){const row=document.createElement('div'),go=document.createElement('button'),del=document.createElement('button');
+go.textContent=c.title;go.className=c.id===cur?'now':'';del.textContent='✕';del.setAttribute('aria-label','سڕینەوە');
+go.onclick=()=>{if(busy)return;cur=c.id;history=[...c.msgs];save();draw();$('side').close()};
+del.onclick=()=>{if(busy)return;chats=chats.filter(x=>x.id!==c.id);store();if(c.id===cur){history=[];cur=Date.now();save();draw()}list()};
+row.append(go,del);$('chats').appendChild(row)}}
 draw();
 let file=null,rec=null,ac=null;
 const note=t=>$('note').textContent=t;
