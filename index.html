@@ -83,6 +83,15 @@ dialog[open]{animation:in .25s ease}
 @keyframes in{from{opacity:0;transform:translateY(8px)}}
 @keyframes dot{from{opacity:.25}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+/* new design: dark, glowing orb, quick buttons */
+:root,:root{color-scheme:dark;--bg:#07080f;--card:#141726;--ink:#eef0ff;--line:#272b45;--acc:#eef0ff;--on:#07080f}
+body{background:radial-gradient(90% 55% at 50% 22%,#1b1f4a 0%,var(--bg) 70%) fixed var(--bg)}
+#hello{gap:18px;width:100%}
+#hello::before{content:"";width:132px;height:132px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#d5fff6,#2dd4bf 28%,#6366f1 66%,#2a1b6b);box-shadow:0 0 40px #6366f1aa,0 0 100px #2dd4bf55;animation:float 3.5s ease-in-out infinite alternate}
+@keyframes float{to{transform:translateY(-8px) scale(1.04)}}
+#quick{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:420px}
+#quick button{font-size:.95rem;font-weight:500;padding:14px 8px;border-radius:18px;background:#ffffff0d;border:1px solid #8b90ff33}
+#f{background:#141726e6;border-color:#8b90ff33;box-shadow:0 0 30px #6366f133}
 </style>
 </head>
 <body>
@@ -152,7 +161,12 @@ p.append(im,b)}catch(e){p.append(' (دەستکارییەکە سەرکەوتوو 
 function line(t,me){$('hello')?.remove();const p=document.createElement('p');if(me)p.className='me';$('log').appendChild(p);if(me)p.textContent=t;else show(p,t);$('log').scrollTop=1e9;return p}
 function draw(){$('title').textContent=cfg.name;$('log').innerHTML='';
 if(history.length)history.forEach(m=>line(m.content,m.role==='user'));
-else{const d=document.createElement('div');d.id='hello';d.textContent='سڵاو، چۆن یارمەتیت بدەم؟';$('log').appendChild(d)}}
+else{const d=document.createElement('div');d.id='hello';d.textContent='سڵاو، چۆن یارمەتیت بدەم؟';
+const g=document.createElement('div');g.id='quick';
+const type=t=>()=>{$('msg').value=t;$('msg').focus()};
+for(const [label,fn] of [['🎮 یاری دروست بکە',type('یارییەکی 3D دروست بکە دەربارەی ')],['🖼 وێنە جوان بکە',()=>{$('msg').value='ئەم وێنەیە جوان بکە';$('pick').click()}],['📞 قسەم لەگەڵ بکە',()=>$('call').click()],['✍️ بۆم بنووسە',type('بۆم بنووسە ')]]){
+const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;g.appendChild(b)}
+d.appendChild(g);$('log').appendChild(d)}}
 cfg.voice=cfg.voice||'Kore';
 ['name','style','yes','no','voice'].forEach(k=>{$(k).value=cfg[k];$(k).oninput=()=>{cfg[k]=$(k).value;$('title').textContent=cfg.name;save()}});
 $('open').onclick=()=>{list();$('side').showModal()};
