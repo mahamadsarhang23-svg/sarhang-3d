@@ -96,7 +96,7 @@ dialog[open]{animation:in .25s ease}
 <div id="phone" hidden><b id="who"></b><div id="orb"></div><span id="state" aria-live="polite"></span><button id="end">کۆتایی پەیوەندی</button></div>
 <div id="game" hidden><button id="shut">✕ داخستن</button><iframe id="frame" sandbox="allow-scripts" title="یاری"></iframe></div>
 <dialog id="side"><div id="panel"><div class="top"><b>Sarhang</b><button id="shutside" aria-label="داخستن">✕</button></div>
-<div id="chats"></div><a id="video" href="https://labs.google/flow" target="_blank" rel="noopener" hidden>🎬 ڤیدیۆی AI</a><div class="top"><button id="cfg" hidden>⚙ ڕێکخستن</button><span></span><button id="fresh" class="send">＋ چاتی نوێ</button></div></div></dialog>
+<div id="chats"></div><a id="video" href="https://labs.google/flow" target="_blank" rel="noopener">🎬 ڤیدیۆی AI</a><div class="top"><button id="cfg" hidden>⚙ ڕێکخستن</button><span></span><button id="fresh" class="send">＋ چاتی نوێ</button></div></div></dialog>
 <dialog id="set"><form method="dialog" style="display:block">
 <label>ناو <input id="name" maxlength="30"></label>
 <label>کەسایەتی <input id="style"></label>
@@ -161,7 +161,7 @@ $('shutside').onclick=()=>$('side').close();
 $('fresh').onclick=()=>{$('new').click();$('side').close()};
 $('cfg').onclick=()=>{$('side').close();$('set').showModal()};
 // The menu shows only on a device that has opened the owner link
-const own=()=>{let o=location.hash==='#sarhang-admin';try{if(o)localStorage.setItem('owner','1');o=o||localStorage.getItem('owner')==='1'}catch(e){}$('cfg').hidden=!o;$('video').hidden=!o};
+const own=()=>{let o=location.hash==='#sarhang-admin';try{if(o)localStorage.setItem('owner','1');o=o||localStorage.getItem('owner')==='1'}catch(e){}$('cfg').hidden=!o};
 own();addEventListener('hashchange',own);
 $('new').onclick=()=>{if(busy)return;photo=null;history=[];cur=Date.now();save();draw()};
 if(history.length&&!chats.some(c=>c.id===cur))save();
