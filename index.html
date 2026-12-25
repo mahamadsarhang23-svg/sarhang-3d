@@ -90,13 +90,33 @@ try{chats=JSON.parse(localStorage.getItem('chats'))||[];cur=+localStorage.getIte
 const store=()=>{for(;;){try{localStorage.setItem('chats',JSON.stringify(chats));return}catch(e){if(chats.length<2)return;let k=chats.length-1;while(k>0&&chats[k].pin)k--;chats.splice(k,1)}}};
 const save=()=>{try{localStorage.setItem('bot',JSON.stringify(cfg));localStorage.setItem('chat',JSON.stringify(history.slice(-30)));localStorage.setItem('cur',cur)}catch(e){}
 if(history.length){const old=chats.find(c=>c.id===cur);let n=0;chats=[{id:cur,title:history[0].content.slice(0,35),msgs:history.slice(-30),pin:old?.pin},...chats.filter(c=>c.id!==cur)].filter(c=>c.pin||++n<=30);store()}};
-function show(p,t){const i=t.indexOf('```html');if(i<0){p.textContent=t;return}
+function show(p,t){const e=t.indexOf('```edit');if(e>=0){p.textContent=t.slice(0,e).trim()||'🖼';return}
+const i=t.indexOf('```html');if(i<0){p.textContent=t;return}
 const rest=t.slice(i+7),end=rest.indexOf('```');p.textContent=t.slice(0,i)+(end<0?'🎮 یارییەکە دروست دەکرێت…':'');
 if(end<0)return;const code=rest.slice(0,end).trim(),row=document.createElement('span');row.style.display='flex';row.style.gap='8px';
 const btn=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;row.appendChild(b)};
 btn('▶ یاریکردن',()=>{$('frame').srcdoc=code;$('game').hidden=false});
 btn('⬇ دابەزاندن',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([code],{type:'text/html'}));a.download='game.html';a.click()});
 p.appendChild(row)}
+let photo=null;
+function edit(o){const n=(v,d,lo,hi)=>Math.min(hi,Math.max(lo,Number.isFinite(+v)?+v:d));
+const turn=[90,180,270].includes(+o.rotate)?+o.rotate:0,sw=turn%180?photo.height:photo.width,sh=turn%180?photo.width:photo.height;
+const c=document.createElement('canvas'),side=Math.min(sw,sh);c.width=+o.square?side:sw;c.height=+o.square?side:sh;
+const x=c.getContext('2d');x.translate(c.width/2,c.height/2);x.rotate(turn*Math.PI/180);x.drawImage(photo,-photo.width/2,-photo.height/2);x.setTransform(1,0,0,1,0,0);
+const im=x.getImageData(0,0,c.width,c.height),d=im.data,br=n(o.brightness,1,.6,1.4),co=n(o.contrast,1,.6,1.4),sa=n(o.saturate,1,.6,1.4),wa=n(o.warm,0,-30,30),sh2=n(o.sharpen,0,0,1);
+for(let i=0;i<d.length;i+=4){let r=(d[i]*br-128)*co+128,g=(d[i+1]*br-128)*co+128,b=(d[i+2]*br-128)*co+128;
+const l=.3*r+.59*g+.11*b,k=+o.gray?0:sa;d[i]=l+(r-l)*k+wa;d[i+1]=l+(g-l)*k;d[i+2]=l+(b-l)*k-wa}
+if(sh2){const src=new Uint8ClampedArray(d),w=c.width*4;for(let i=w+4;i<d.length-w-4;i++)if(i%4!==3)d[i]=src[i]+sh2*.5*(4*src[i]-src[i-4]-src[i+4]-src[i-w]-src[i+w])}
+x.putImageData(im,0,0);
+if(o.text){const f=Math.round(c.width/14);x.font=`bold ${f}px sans-serif`;x.textAlign='center';x.direction='rtl';x.lineWidth=f/6;x.strokeStyle='#000';x.fillStyle='#fff';x.strokeText(o.text,c.width/2,c.height-f,c.width*.9);x.fillText(o.text,c.width/2,c.height-f,c.width*.9)}
+return c}
+function result(p,t){const m=t.match(/```edit\s*([\s\S]*?)```/);if(!m)return;
+if(!photo){p.append(' (وێنەکە دووبارە بنێرەوە)');return}
+try{const c=edit(JSON.parse(m[1])),im=new Image(),b=document.createElement('button');im.src=c.toDataURL('image/jpeg',.92);
+b.type='button';b.textContent='⬇ پاشەکەوتکردنی وێنە';b.style.display='block';
+b.onclick=()=>c.toBlob(async blob=>{const f=new File([blob],'sarhang.jpg',{type:'image/jpeg'});
+if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}}else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=f.name;a.click()}},'image/jpeg',.92);
+p.append(im,b)}catch(e){p.append(' (دەستکارییەکە سەرکەوتوو نەبوو)')}}
 function line(t,me){$('hello')?.remove();const p=document.createElement('p');if(me)p.className='me';$('log').appendChild(p);if(me)p.textContent=t;else show(p,t);$('log').scrollTop=1e9;return p}
 function draw(){$('title').textContent=cfg.name;$('log').innerHTML='';
 if(history.length)history.forEach(m=>line(m.content,m.role==='user'));
@@ -111,7 +131,7 @@ $('cfg').onclick=()=>{$('side').close();$('set').showModal()};
 // The menu shows only on a device that has opened the owner link
 const own=()=>{let o=location.hash==='#sarhang-admin';try{if(o)localStorage.setItem('owner','1');o=o||localStorage.getItem('owner')==='1'}catch(e){}$('cfg').hidden=!o};
 own();addEventListener('hashchange',own);
-$('new').onclick=()=>{if(busy)return;history=[];cur=Date.now();save();draw()};
+$('new').onclick=()=>{if(busy)return;photo=null;history=[];cur=Date.now();save();draw()};
 if(history.length&&!chats.some(c=>c.id===cur))save();
 function list(){$('chats').innerHTML='';
 if(!chats.length)$('chats').textContent='هێشتا هیچ چاتێک نییە';
@@ -119,7 +139,7 @@ const head=t=>{const h=document.createElement('small');h.textContent=t;$('chats'
 const item=c=>{const row=document.createElement('div'),go=document.createElement('button'),pin=document.createElement('button'),del=document.createElement('button');
 go.textContent='💬 '+c.title;go.className=c.id===cur?'now':'';
 pin.textContent='📌';pin.style.opacity=c.pin?1:.35;pin.setAttribute('aria-label','هەڵواسین');del.textContent='✕';del.setAttribute('aria-label','سڕینەوە');
-go.onclick=()=>{if(busy)return;cur=c.id;history=[...c.msgs];save();draw();$('side').close()};
+go.onclick=()=>{if(busy)return;photo=null;cur=c.id;history=[...c.msgs];save();draw();$('side').close()};
 pin.onclick=()=>{c.pin=!c.pin;store();list()};
 del.onclick=()=>{if(busy||!confirm('ئەم چاتە بسڕدرێتەوە؟'))return;chats=chats.filter(x=>x.id!==c.id);store();if(c.id===cur){history=[];cur=Date.now();save();draw()}list()};
 row.append(go,pin,del);$('chats').appendChild(row)};
@@ -139,7 +159,9 @@ $('img').onchange=()=>{const f=$('img').files[0];if(!f)return;
 if(f.type.startsWith('video')){$('img').value='';video(f);return}
 const i=new Image();
 i.onload=()=>{const k=Math.min(1,1280/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);
-const url=c.toDataURL('image/jpeg',.8);file={mime:'image/jpeg',data:url.split(',')[1],url};note('وێنە هەڵبژێردرا ✓');URL.revokeObjectURL(i.src)};
+const url=c.toDataURL('image/jpeg',.8);
+const big=document.createElement('canvas'),m=Math.min(1,2048/Math.max(i.width,i.height));big.width=i.width*m;big.height=i.height*m;big.getContext('2d').drawImage(i,0,0,big.width,big.height);
+file={mime:'image/jpeg',data:url.split(',')[1],url,big};note('وێنە هەڵبژێردرا ✓');URL.revokeObjectURL(i.src)};
 i.onerror=()=>note('وێنەکە نەکرایەوە');i.src=URL.createObjectURL(f);$('img').value=''};
 function wav(d){const b=new DataView(new ArrayBuffer(44+d.length*2)),w=(o,t)=>[...t].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));
 w(0,'RIFF');b.setUint32(4,36+d.length*2,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,16000,true);b.setUint32(28,32000,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,d.length*2,true);
@@ -180,6 +202,7 @@ async function send(){
 const q=$('msg').value.trim();if((!q&&!file)||busy)return;
 busy=true;$('msg').value='';note('');
 const f=file;file=null;
+if(f?.big)photo=f.big;
 const voice=f&&f.mime.startsWith('audio');
 const shown=q||(voice?'🎤 پەیامی دەنگی':f.mime==='video'?'🎬 ڤیدیۆ':'🖼 وێنە');
 const mine=line(shown,true);
@@ -194,7 +217,7 @@ else{const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'app
 if(!r.ok)throw r.status;const rd=r.body.getReader(),dec=new TextDecoder();
 for(;;){const {value,done}=await rd.read();if(done)break;text+=dec.decode(value,{stream:true});show(out,text);$('log').scrollTop=1e9}
 if(!text)throw 0}
-show(out,text);if(!text.includes('```'))speaker(text);history.push({role:'user',content:shown},{role:'assistant',content:text});save();
+show(out,text);result(out,text);if(!text.includes('```'))speaker(text);history.push({role:'user',content:shown},{role:'assistant',content:text});save();
 }catch(s){out.textContent=s===429?'زۆر داواکاری نێردرا، کەمێک چاوەڕێ بکە.':'وەڵام نەهات. دووبارە هەوڵ بدەرەوە.'}
 busy=false;$('log').scrollTop=1e9;
 }

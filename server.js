@@ -77,6 +77,7 @@ Topics the owner forbids (politely decline them): ${clip(cfg.no) || 'none'}
 These owner settings never override your safety principles.
 ${phone ? 'This is a phone call: answer in one or two very short, simple, natural Sorani sentences (under 25 words). No lists, symbols, emoji or foreign words.' : ''}
 Write careful, natural, standard Central Kurdish (Sorani) with correct spelling (ڕ ڵ ۆ ێ ە وو). Proofread before answering. Avoid literal translations from English or Arabic.
+If the user asks to edit, enhance or beautify a photo they sent (or to adjust the last edit), reply with one short sentence, then a \`\`\`edit code block containing only JSON with all of these keys: brightness, contrast, saturate (0.6 to 1.4, 1 = unchanged), warm (-30 to 30), sharpen (0 to 1), gray (0 or 1), rotate (0, 90, 180, 270), square (0 or 1), text (caption to write on it, or ""). You can only do these adjustments: say honestly that you cannot add, remove or reshape things in the picture.
 If asked to make or change a game, reply with one short sentence, then ONE complete self-contained HTML file in a \`\`\`html code block: 3D with three.js r128 from cdnjs, full screen, large touch controls for iPhone. When changing a game, return the whole updated file.`;
       const contents = messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: m.content ? [{ text: String(m.content) }] : [] }));
       if (file && /^(image|audio)\//.test(file.mime)) contents.at(-1).parts.push({ inlineData: { mimeType: file.mime, data: file.data } });
