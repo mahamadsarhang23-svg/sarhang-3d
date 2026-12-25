@@ -44,6 +44,9 @@ select{font:inherit;width:100%;color:var(--ink);background:var(--card);border:1p
 #f #row button{width:44px;height:44px;flex:none;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--line);color:var(--ink)}
 #f #row .send{background:var(--acc);color:var(--on)}
 #f #row #mic.on{background:#d93a3a;color:#fff}
+#game{position:fixed;inset:0;z-index:6;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#game[hidden]{display:none}
+#frame{flex:1;border:0;width:100%}
 </style>
 </head>
 <body>
@@ -55,6 +58,7 @@ select{font:inherit;width:100%;color:var(--ink);background:var(--card);border:1p
 <input type="file" id="img" accept="image/*,video/*" hidden></form>
 </div>
 <div id="phone" hidden><b id="who"></b><div id="orb"></div><span id="state" aria-live="polite"></span><button id="end">کۆتایی پەیوەندی</button></div>
+<div id="game" hidden><button id="shut">✕ داخستن</button><iframe id="frame" sandbox="allow-scripts" title="یاری"></iframe></div>
 <dialog id="set"><form method="dialog" style="display:block">
 <label>ناو <input id="name" maxlength="30"></label>
 <label>کەسایەتی <input id="style"></label>
@@ -68,7 +72,14 @@ const $=id=>document.getElementById(id);
 let cfg={name:'Sarhang',style:'',yes:'',no:''},history=[],busy=false;
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('bot'))||{});history=JSON.parse(localStorage.getItem('chat'))||[]}catch(e){}
 const save=()=>{try{localStorage.setItem('bot',JSON.stringify(cfg));localStorage.setItem('chat',JSON.stringify(history.slice(-30)))}catch(e){}};
-function line(t,me){$('hello')?.remove();const p=document.createElement('p');if(me)p.className='me';p.textContent=t;$('log').appendChild(p);$('log').scrollTop=1e9;return p}
+function show(p,t){const i=t.indexOf('```html');if(i<0){p.textContent=t;return}
+const rest=t.slice(i+7),end=rest.indexOf('```');p.textContent=t.slice(0,i)+(end<0?'🎮 یارییەکە دروست دەکرێت…':'');
+if(end<0)return;const code=rest.slice(0,end).trim(),row=document.createElement('span');row.style.display='flex';row.style.gap='8px';
+const btn=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;row.appendChild(b)};
+btn('▶ یاریکردن',()=>{$('frame').srcdoc=code;$('game').hidden=false});
+btn('⬇ دابەزاندن',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([code],{type:'text/html'}));a.download='game.html';a.click()});
+p.appendChild(row)}
+function line(t,me){$('hello')?.remove();const p=document.createElement('p');if(me)p.className='me';$('log').appendChild(p);if(me)p.textContent=t;else show(p,t);$('log').scrollTop=1e9;return p}
 function draw(){$('title').textContent=cfg.name;$('log').innerHTML='';
 if(history.length)history.forEach(m=>line(m.content,m.role==='user'));
 else{const d=document.createElement('div');d.id='hello';d.textContent='سڵاو، چۆن یارمەتیت بدەم؟';$('log').appendChild(d)}}
@@ -133,9 +144,15 @@ const mine=line(shown,true);
 if(f&&f.url){const im=new Image();im.src=f.url;mine.prepend(im)}
 const out=line('…');
 try{
-const messages=[...history.slice(-10),{role:'user',content:f?.extra?(q||'ئەم ڤیدیۆیە چییە؟')+' (These are frames of one video in order, plus its audio if attached.)':q}].map(m=>({role:m.role,content:m.content.slice(0,2000)}));
-const {text}=await post({cfg,messages,file:f&&!f.extra?{mime:f.mime,data:f.data}:null,extra:f?.extra});
-out.textContent=text;speaker(text);history.push({role:'user',content:shown},{role:'assistant',content:text});save();
+const messages=[...history.slice(-10),{role:'user',content:f?.extra?(q||'ئەم ڤیدیۆیە چییە؟')+' (These are frames of one video in order, plus its audio if attached.)':q}].map((m,i,all)=>({role:m.role,content:m.content.slice(0,m.content.includes('```')&&!all.slice(i+1).some(x=>x.content.includes('```'))?60000:2000)}));
+const body={cfg,messages,file:f&&!f.extra?{mime:f.mime,data:f.data}:null,extra:f?.extra};
+let text='';
+if(voice)text=(await post(body)).text;
+else{const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...body,stream:true})});
+if(!r.ok)throw r.status;const rd=r.body.getReader(),dec=new TextDecoder();
+for(;;){const {value,done}=await rd.read();if(done)break;text+=dec.decode(value,{stream:true});show(out,text);$('log').scrollTop=1e9}
+if(!text)throw 0}
+show(out,text);if(!text.includes('```'))speaker(text);history.push({role:'user',content:shown},{role:'assistant',content:text});save();
 }catch(s){out.textContent=s===429?'زۆر داواکاری نێردرا، کەمێک چاوەڕێ بکە.':'وەڵام نەهات. دووبارە هەوڵ بدەرەوە.'}
 busy=false;$('log').scrollTop=1e9;
 }
@@ -172,6 +189,7 @@ const {audio}=await post({tts:text.slice(0,1500),voice:cfg.voice});
 if(id===call)await play(audio);
 }catch(e){if(id!==call)break;say(e===429?'سنووری بەکارهێنان پڕ بووە':'هەڵەیەک ڕوویدا');await new Promise(r=>setTimeout(r,2500));hang()}}};
 $('end').onclick=hang;
+$('shut').onclick=()=>{$('game').hidden=true;$('frame').srcdoc=''};
 $('f').onsubmit=e=>{e.preventDefault();send()};
 </script>
 </body>

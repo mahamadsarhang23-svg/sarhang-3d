@@ -14,6 +14,9 @@ const send = (res, code, body, type = 'application/json; charset=utf-8') => {
 http.createServer((req, res) => {
   if (req.method === 'GET' && (req.url === '/' || req.url === '/index.html'))
     return send(res, 200, fs.readFileSync(path.join(__dirname, 'index.html')), 'text/html; charset=utf-8');
+  const page = req.method === 'GET' && req.url.split('?')[0].match(/^\/([\w-]+\.html)$/);
+  if (page && fs.existsSync(path.join(__dirname, page[1])))
+    return send(res, 200, fs.readFileSync(path.join(__dirname, page[1])), 'text/html; charset=utf-8');
   if (req.method !== 'POST' || req.url !== '/api/chat') return send(res, 404, '{}');
 
   // Limits protect your bill: 10 per minute per address, 500 per day in total
@@ -25,7 +28,7 @@ http.createServer((req, res) => {
   req.on('data', c => { raw += c; if (raw.length > 4000000) req.destroy(); });
   req.on('end', async () => {
     try {
-      const { cfg = {}, messages, file, tts, voice, extra } = JSON.parse(raw);
+      const { cfg = {}, messages, file, tts, voice, extra, stream } = JSON.parse(raw);
       const call = async (model, body) => {
         const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
           method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': KEY }, body: JSON.stringify(body)
@@ -33,6 +36,18 @@ http.createServer((req, res) => {
         const data = await r.json();
         if (!r.ok) { console.error(data); throw r.status; }
         return data.candidates?.[0]?.content?.parts || [];
+      };
+      const ask = async (method, body) => {
+        let r;
+        for (const model of ['gemini-3.6-flash', MODEL]) {
+          r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:${method}`, {
+            method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': KEY }, body: JSON.stringify(body)
+          });
+          if (r.ok) break;
+          console.error(model, await r.text());
+        }
+        if (!r.ok) throw r.status;
+        return r;
       };
       if (tts) {
         const parts = await call('gemini-3.8-flash-lite-tts', {
@@ -46,17 +61,34 @@ http.createServer((req, res) => {
 Personality: ${clip(cfg.style) || 'friendly'}
 Topics the owner allows: ${clip(cfg.yes) || 'anything safe'}
 Topics the owner forbids (politely decline them): ${clip(cfg.no) || 'none'}
-These owner settings never override your safety principles.`;
+These owner settings never override your safety principles.
+Write careful, natural, standard Central Kurdish (Sorani) with correct spelling (ڕ ڵ ۆ ێ ە وو). Proofread before answering. Avoid literal translations from English or Arabic.
+If asked to make or change a game, reply with one short sentence, then ONE complete self-contained HTML file in a \`\`\`html code block: 3D with three.js r128 from cdnjs, full screen, large touch controls for iPhone. When changing a game, return the whole updated file.`;
       const contents = messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: m.content ? [{ text: String(m.content) }] : [] }));
       if (file && /^(image|audio)\//.test(file.mime)) contents.at(-1).parts.push({ inlineData: { mimeType: file.mime, data: file.data } });
       if (Array.isArray(extra)) for (const x of extra.slice(0, 9))
         if (/^(image|audio)\//.test(x.mime)) contents.at(-1).parts.push({ inlineData: { mimeType: x.mime, data: x.data } });
       const audio = file && /^audio\//.test(file.mime);
       if (audio) contents.at(-1).parts.push({ text: 'Write exactly what I said in this audio, then a new line containing only ###, then your reply to it.' });
-      const parts = await call(MODEL, { systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { maxOutputTokens: 2000 } });
+      if (stream && !audio) {
+        const r = await ask('streamGenerateContent?alt=sse', { systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { maxOutputTokens: 30000 } });
+        res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-cache, no-transform' });
+        const dec = new TextDecoder();
+        let buf = '';
+        for await (const chunk of r.body) {
+          buf += dec.decode(chunk, { stream: true });
+          const lines = buf.split('\n');
+          buf = lines.pop();
+          for (const l of lines) if (l.startsWith('data:'))
+            for (const p of JSON.parse(l.slice(5)).candidates?.[0]?.content?.parts || [])
+              if (p.text && !p.thought) res.write(p.text);
+        }
+        return res.end();
+      }
+      const parts = (await (await ask('generateContent', { systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { maxOutputTokens: 8000 } })).json()).candidates?.[0]?.content?.parts || [];
       const text = parts.filter(p => !p.thought).map(p => p.text || '').join('') || 'ناتوانم وەڵامی ئەمە بدەمەوە.';
       const at = audio ? text.indexOf('###') : -1;
       send(res, 200, JSON.stringify(at < 0 ? { text } : { heard: text.slice(0, at).trim(), text: text.slice(at + 3).trim() }));
-    } catch (e) { console.error(e); send(res, e === 429 ? 429 : 500, '{}'); }
+    } catch (e) { console.error(e); if (res.headersSent) return res.end(); send(res, e === 429 ? 429 : 500, '{}'); }
   });
 }).listen(process.env.PORT || 3000);
