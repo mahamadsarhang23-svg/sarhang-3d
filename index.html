@@ -82,6 +82,7 @@ select{font:inherit;width:100%;color:var(--ink);background:var(--card);border:1p
 </form></dialog>
 <script>
 const $=id=>document.getElementById(id);
+const post=async body=>{const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw r.status;return r.json()};
 let cfg={name:'Sarhang',style:'',yes:'',no:''},history=[],busy=false;
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('bot'))||{});history=JSON.parse(localStorage.getItem('chat'))||[]}catch(e){}
 let chats=[],cur=Date.now();
@@ -132,7 +133,6 @@ location.href='https://github.com/mahamadsarhang23-svg/sarhang-3d/edit/main/conf
 draw();
 let file=null,rec=null,ac=null;
 const note=t=>$('note').textContent=t;
-const post=async body=>{const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw r.status;return r.json()};
 const b64=blob=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.readAsDataURL(blob)});
 $('pick').onclick=()=>$('img').click();
 $('img').onchange=()=>{const f=$('img').files[0];if(!f)return;
