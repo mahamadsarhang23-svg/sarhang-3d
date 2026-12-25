@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Sarhang</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@500;600;800&family=Noto+Kufi+Arabic:wght@800&display=swap">
 <style>
 :root{color-scheme:light;--bg:#fff;--card:#f1f2f4;--ink:#1c1e22;--line:#dfe1e5;--acc:#1c1e22;--on:#fff}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#17181b;--card:#25272b;--ink:#ececee;--line:#383b40;--acc:#ececee;--on:#17181b}}
@@ -101,6 +101,15 @@ header button{display:grid;place-items:center;background:#ffffff0f;border:1px so
 #f #row .send{background:linear-gradient(135deg,#14b8a6,#6366f1)}
 #f #row #call{box-shadow:0 0 18px #2dd4bf66;border-color:#5eead480}
 #f #row #mic.on{background:#d93a3a}
+body{font-weight:500;font-size:17.5px}
+#title,#hello{font-family:'Noto Kufi Arabic',Vazirmatn,sans-serif;font-weight:800}
+#title{font-size:1.45rem}
+#mark{position:fixed;inset:0;z-index:50;background:#0f1115;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom)}
+#mark>div{display:flex;justify-content:space-between;align-items:center;padding:10px 0}
+#mark section{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+#mark canvas{max-width:100%;max-height:100%;touch-action:none}
+#mark button{font-size:20px}#mark button.on{border-color:#14b8a6;background:#14b8a633}
+#mark input{width:44px;height:44px;padding:2px}
 </style>
 </head>
 <body>
@@ -162,11 +171,17 @@ if(o.text){const f=Math.round(c.width/14);x.font=`bold ${f}px sans-serif`;x.text
 return c}
 function result(p,t){const m=t.match(/```edit\s*([\s\S]*?)```/);if(!m)return;
 if(!photo){p.append(' (وێنەکە دووبارە بنێرەوە)');return}
-try{const c=edit(JSON.parse(m[1])),im=new Image(),b=document.createElement('button');im.src=c.toDataURL('image/jpeg',.92);
+try{const o=JSON.parse(m[1]);if(o.paint){paint(p,o.paint);return}show1(p,edit(o))}catch(e){p.append(' (دەستکارییەکە سەرکەوتوو نەبوو)')}}
+async function paint(p,what){const w=document.createElement('small');w.textContent=' ⏳ وێنەکە دەستکاری دەکرێت…';p.append(w);
+try{const k=Math.min(1,1280/Math.max(photo.width,photo.height)),s=document.createElement('canvas');s.width=photo.width*k;s.height=photo.height*k;s.getContext('2d').drawImage(photo,0,0,s.width,s.height);
+const r=await post({paint:what,file:{mime:'image/jpeg',data:s.toDataURL('image/jpeg',.85).split(',')[1]}}),i=new Image();i.src=`data:${r.mimeType};base64,${r.data}`;await i.decode();
+const c=document.createElement('canvas');c.width=i.width;c.height=i.height;c.getContext('2d').drawImage(i,0,0);photo=c;w.remove();show1(p,c)}
+catch(e){w.textContent=' (زیادکردن/لابردن سەرنەکەوت. ئەم تایبەتمەندییە پێویستی بە Billing هەیە لە Google AI Studio.)'}}
+function show1(p,c){const im=new Image(),b=document.createElement('button');im.src=c.toDataURL('image/jpeg',.92);
 b.type='button';b.textContent='⬇ پاشەکەوتکردنی وێنە';b.style.display='block';
 b.onclick=()=>c.toBlob(async blob=>{const f=new File([blob],'sarhang.jpg',{type:'image/jpeg'});
 if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}}else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=f.name;a.click()}},'image/jpeg',.92);
-p.append(im,b)}catch(e){p.append(' (دەستکارییەکە سەرکەوتوو نەبوو)')}}
+p.append(im,b)}
 function line(t,me){$('hello')?.remove();const p=document.createElement('p');if(me)p.className='me';$('log').appendChild(p);if(me)p.textContent=t;else show(p,t);$('log').scrollTop=1e9;return p}
 function draw(){$('title').textContent=cfg.name==='Sarhang'?'سەرهەنگ':cfg.name;$('log').innerHTML='';
 if(history.length)history.forEach(m=>line(m.content,m.role==='user'));
@@ -224,11 +239,18 @@ $('pick').onclick=()=>$('img').click();
 $('img').onchange=()=>{const f=$('img').files[0];if(!f)return;
 if(f.type.startsWith('video')){$('img').value='';video(f);return}
 const i=new Image();
-i.onload=()=>{const k=Math.min(1,1280/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);
-const url=c.toDataURL('image/jpeg',.8);
+i.onload=()=>{markup(i,(i)=>{const c=document.createElement('canvas'),k=Math.min(1,1280/Math.max(i.width,i.height));c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);const url=c.toDataURL('image/jpeg',.8);
 const big=document.createElement('canvas'),m=Math.min(1,2048/Math.max(i.width,i.height));big.width=i.width*m;big.height=i.height*m;big.getContext('2d').drawImage(i,0,0,big.width,big.height);
-file={mime:'image/jpeg',data:url.split(',')[1],url,big};note('وێنە هەڵبژێردرا ✓');URL.revokeObjectURL(i.src)};
+file={mime:'image/jpeg',data:url.split(',')[1],url,big};note('وێنە هەڵبژێردرا ✓')});URL.revokeObjectURL(i.src)};
 i.onerror=()=>note('وێنەکە نەکرایەوە');i.src=URL.createObjectURL(f);$('img').value=''};
+function markup(img,done){const k=Math.min(1,2048/Math.max(img.width,img.height)),W=img.width*k,H=img.height*k,d=document.createElement('div');d.id='mark';
+d.innerHTML='<div><button data-x="no">✕</button><button data-x="ok">✓ تەواو</button></div><section><canvas></canvas></section><div><button data-t="pen" class="on">🖊️</button><button data-t="fine">✒️</button><button data-t="hi">🖍️</button><button data-t="rub">🧽</button><input type="color" value="#e53935" aria-label="ڕەنگ"></div>';
+document.body.append(d);const v=d.querySelector('canvas'),ink=document.createElement('canvas');v.width=ink.width=W;v.height=ink.height=H;
+const x=v.getContext('2d'),y=ink.getContext('2d'),paintAll=()=>{x.drawImage(img,0,0,W,H);x.drawImage(ink,0,0)};paintAll();let tool='pen',last=null;
+const at=e=>{const r=v.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]};
+const stroke=p=>{y.globalCompositeOperation=tool==='rub'?'destination-out':'source-over';y.strokeStyle=d.querySelector('input').value+(tool==='hi'?'18':'');y.lineCap=y.lineJoin='round';y.lineWidth=Math.max(W,H)*{pen:.008,fine:.003,hi:.03,rub:.04}[tool];y.beginPath();y.moveTo(...last);y.lineTo(...p);y.stroke();last=p;paintAll()};
+v.onpointerdown=e=>{v.setPointerCapture(e.pointerId);last=at(e);stroke(last)};v.onpointermove=e=>{if(last)stroke(at(e))};v.onpointerup=v.onpointercancel=()=>last=null;
+d.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.t){tool=b.dataset.t;d.querySelectorAll('[data-t]').forEach(n=>n.classList.toggle('on',n===b))}else{d.remove();if(b.dataset.x==='ok')done(v)}}}
 function wav(d){const b=new DataView(new ArrayBuffer(44+d.length*2)),w=(o,t)=>[...t].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));
 w(0,'RIFF');b.setUint32(4,36+d.length*2,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,16000,true);b.setUint32(28,32000,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,d.length*2,true);
 d.forEach((x,i)=>b.setInt16(44+i*2,Math.max(-1,Math.min(1,x))*32767,true));return new Blob([b],{type:'audio/wav'})}
