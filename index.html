@@ -86,6 +86,9 @@ else{const d=document.createElement('div');d.id='hello';d.textContent='سڵاو�
 cfg.voice=cfg.voice||'Kore';
 ['name','style','yes','no','voice'].forEach(k=>{$(k).value=cfg[k];$(k).oninput=()=>{cfg[k]=$(k).value;$('title').textContent=cfg.name;save()}});
 $('open').onclick=()=>$('set').showModal();
+// The menu shows only on a device that has opened the owner link
+const own=()=>{let o=location.hash==='#sarhang-admin';try{if(o)localStorage.setItem('owner','1');o=o||localStorage.getItem('owner')==='1'}catch(e){}$('open').style.visibility=o?'visible':'hidden'};
+own();addEventListener('hashchange',own);
 $('new').onclick=()=>{if(busy)return;history=[];save();draw()};
 draw();
 let file=null,rec=null,ac=null;
