@@ -83,20 +83,29 @@ dialog[open]{animation:in .25s ease}
 @keyframes in{from{opacity:0;transform:translateY(8px)}}
 @keyframes dot{from{opacity:.25}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-/* new design: dark, glowing orb, quick buttons */
-:root,:root{color-scheme:dark;--bg:#07080f;--card:#141726;--ink:#eef0ff;--line:#272b45;--acc:#eef0ff;--on:#07080f}
-body{background:radial-gradient(90% 55% at 50% 22%,#1b1f4a 0%,var(--bg) 70%) fixed var(--bg)}
-#hello{gap:18px;width:100%}
-#hello::before{content:"";width:132px;height:132px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#d5fff6,#2dd4bf 28%,#6366f1 66%,#2a1b6b);box-shadow:0 0 40px #6366f1aa,0 0 100px #2dd4bf55;animation:float 3.5s ease-in-out infinite alternate}
-@keyframes float{to{transform:translateY(-8px) scale(1.04)}}
-#quick{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:420px}
-#quick button{font-size:.95rem;font-weight:500;padding:14px 8px;border-radius:18px;background:#ffffff0d;border:1px solid #8b90ff33}
-#f{background:#141726e6;border-color:#8b90ff33;box-shadow:0 0 30px #6366f133}
+/* new design */
+:root,:root{color-scheme:dark;--bg:#14161b;--card:#22252d;--ink:#f1f3f7;--line:#ffffff1f;--acc:#f1f3f7;--on:#14161b}
+body{background:radial-gradient(60% 30% at 0 100%,#0f766e40,transparent),radial-gradient(60% 30% at 100% 100%,#4f46e540,transparent),var(--bg)}
+header{padding:10px 0}
+header button{display:grid;place-items:center;background:#ffffff0f;border:1px solid var(--line)}
+#title{font-size:1.25rem}
+#title::before{width:36px;height:36px;border-radius:11px;font-size:19px;box-shadow:0 0 18px #14b8a666}
+#hello{width:100%;gap:14px;font-weight:700;font-size:1.55rem}
+#hello::before{display:none}
+#ball{width:min(78vw,300px,34dvh);aspect-ratio:1;flex:none}
+#quick{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;max-width:390px}
+#quick button{font-size:.92rem;font-weight:400;padding:7px 16px;border-radius:30px;background:#ffffff0d}
+#f{background:linear-gradient(120deg,#14b8a61a,#ffffff0a,#6366f11f);border:1px solid var(--line);border-radius:28px;padding:10px}
+#f #msg{background:#0003;border:1px solid #ffffff12;border-radius:30px;padding:11px 16px}
+#f #row button{width:48px;height:48px;background:#ffffff12;border:1px solid var(--line)}
+#f #row .send{background:linear-gradient(135deg,#14b8a6,#6366f1)}
+#f #row #call{box-shadow:0 0 18px #2dd4bf66;border-color:#5eead480}
+#f #row #mic.on{background:#d93a3a}
 </style>
 </head>
 <body>
 <div id="app">
-<header><button id="open" aria-label="ڕێکخستن">☰</button><b id="title"></b><span><button id="new" aria-label="چاتی نوێ">＋</button></span></header>
+<header><button id="open" aria-label="ڕێکخستن">☰</button><b id="title"></b><span><button id="new" aria-label="چاتی نوێ"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4H6a2 2 0 0 0-2 2v14l4-3h10a2 2 0 0 0 2-2v-4M18 3v7M14.5 6.5h7"/></svg></button></span></header>
 <div id="log" aria-live="polite"></div>
 <form id="f"><input id="msg" placeholder="هەرچی دەتەوێت بپرسە" autocomplete="off">
 <div id="row" dir="ltr"><button type="button" id="pick" aria-label="وێنە"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><span id="note" dir="rtl"></span><button type="button" id="call" aria-label="پەیوەندی دەنگی"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></button><button type="button" id="mic" aria-label="پەیامی دەنگی"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button class="send" aria-label="بنێرە"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div>
@@ -159,16 +168,27 @@ b.onclick=()=>c.toBlob(async blob=>{const f=new File([blob],'sarhang.jpg',{type:
 if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}}else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=f.name;a.click()}},'image/jpeg',.92);
 p.append(im,b)}catch(e){p.append(' (دەستکارییەکە سەرکەوتوو نەبوو)')}}
 function line(t,me){$('hello')?.remove();const p=document.createElement('p');if(me)p.className='me';$('log').appendChild(p);if(me)p.textContent=t;else show(p,t);$('log').scrollTop=1e9;return p}
-function draw(){$('title').textContent=cfg.name;$('log').innerHTML='';
+function draw(){$('title').textContent=cfg.name==='Sarhang'?'سەرهەنگ':cfg.name;$('log').innerHTML='';
 if(history.length)history.forEach(m=>line(m.content,m.role==='user'));
-else{const d=document.createElement('div');d.id='hello';d.textContent='سڵاو، چۆن یارمەتیت بدەم؟';
+else{const d=document.createElement('div');d.id='hello';d.textContent='سڵاو! چۆن یارمەتیت بدەم؟';
 const g=document.createElement('div');g.id='quick';
 const type=t=>()=>{$('msg').value=t;$('msg').focus()};
-for(const [label,fn] of [['🎮 یاری دروست بکە',type('یارییەکی 3D دروست بکە دەربارەی ')],['🖼 وێنە جوان بکە',()=>{$('msg').value='ئەم وێنەیە جوان بکە';$('pick').click()}],['📞 قسەم لەگەڵ بکە',()=>$('call').click()],['✍️ بۆم بنووسە',type('بۆم بنووسە ')]]){
+for(const [label,fn] of [['🖼️ دەستکاریی وێنە',()=>{$('msg').value='ئەم وێنەیە جوان بکە';$('pick').click()}],['🎮 یارییەک دروست بکە',type('یارییەکی 3D دروست بکە دەربارەی ')],['💡 پرسیارێک بپرسە',type('')],['🎙️ پەیوەندی دەنگی',()=>$('call').click()]]){
 const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;g.appendChild(b)}
-d.appendChild(g);$('log').appendChild(d)}}
+const c=document.createElement('canvas');c.id='ball';d.prepend(c);d.appendChild(g);$('log').appendChild(d);ball(c)}}
+// Moving particle sphere
+function ball(c){const x=c.getContext('2d'),S=600,still=matchMedia('(prefers-reduced-motion:reduce)').matches;c.width=c.height=S;
+const frame=ms=>{if(!c.isConnected)return;const t=ms/1400;x.clearRect(0,0,S,S);x.globalCompositeOperation='source-over';
+const g=x.createRadialGradient(300,300,120,300,300,300);g.addColorStop(0,'#0000');g.addColorStop(.6,'#2dd4bf30');g.addColorStop(1,'#0000');x.fillStyle=g;x.fillRect(0,0,S,S);
+x.globalCompositeOperation='lighter';
+for(let k=0;k<22;k++){for(let i=0;i<300;i++){const a=i/300*Math.PI*2,w=Math.sin(a*5+t+k*.28)*.09+Math.sin(a*3-t*1.3+k*.5)*.06,r=225*(.82+w+(k-11)*.004);
+const px=300+Math.cos(a)*r,py=300+Math.sin(a)*r,m=(px+py)/1200;
+x.fillStyle=`hsla(${165+m*105},85%,65%,.5)`;x.fillRect(px,py,2,2)}}
+x.strokeStyle='#67e8f955';x.lineWidth=2;x.beginPath();x.arc(300,300,228,0,7);x.stroke();
+if(!still)requestAnimationFrame(frame)};
+requestAnimationFrame(frame)}
 cfg.voice=cfg.voice||'Kore';
-['name','style','yes','no','voice'].forEach(k=>{$(k).value=cfg[k];$(k).oninput=()=>{cfg[k]=$(k).value;$('title').textContent=cfg.name;save()}});
+['name','style','yes','no','voice'].forEach(k=>{$(k).value=cfg[k];$(k).oninput=()=>{cfg[k]=$(k).value;$('title').textContent=cfg.name==='Sarhang'?'سەرهەنگ':cfg.name;save()}});
 $('open').onclick=()=>{list();$('side').showModal()};
 $('side').onclick=e=>{if(e.target===$('side'))$('side').close()};
 $('shutside').onclick=()=>$('side').close();
@@ -191,7 +211,7 @@ del.onclick=()=>{if(busy||!confirm('ئەم چاتە بسڕدرێتەوە؟'))ret
 row.append(go,pin,del);$('chats').appendChild(row)};
 for(const [t,pinned] of [['هەڵواسراو',true],['دواییەکان',false]]){const g=chats.filter(c=>!!c.pin===pinned);if(g.length){head(t);g.forEach(item)}}}
 // Settings come from the server, so they are the same for everyone
-post({info:true}).then(o=>{Object.assign(cfg,o);['name','style','yes','no','voice'].forEach(k=>$(k).value=cfg[k]);$('title').textContent=cfg.name}).catch(()=>{});
+post({info:true}).then(o=>{Object.assign(cfg,o);['name','style','yes','no','voice'].forEach(k=>$(k).value=cfg[k]);$('title').textContent=cfg.name==='Sarhang'?'سەرهەنگ':cfg.name}).catch(()=>{});
 $('publish').onclick=async()=>{const t=JSON.stringify({name:cfg.name,style:cfg.style,yes:cfg.yes,no:cfg.no,voice:cfg.voice},null,2);
 try{await navigator.clipboard.writeText(t)}catch(e){prompt('ئەمە کۆپی بکە',t)}
 location.href='https://github.com/mahamadsarhang23-svg/sarhang-3d/edit/main/config.json'};
