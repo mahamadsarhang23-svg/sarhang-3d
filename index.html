@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Sarhang</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700&display=swap">
 <style>
 :root{color-scheme:light;--bg:#fff;--card:#f1f2f4;--ink:#1c1e22;--line:#dfe1e5;--acc:#1c1e22;--on:#fff}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#17181b;--card:#25272b;--ink:#ececee;--line:#383b40;--acc:#ececee;--on:#17181b}}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.8 "Noto Sans Arabic",sans-serif}
+body{background:var(--bg);color:var(--ink);font:16.5px/1.95 Vazirmatn,sans-serif;-webkit-font-smoothing:antialiased}
 #app{position:relative;z-index:1;height:100%;height:100dvh;max-width:700px;margin:auto;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom)}
 header{display:flex;justify-content:space-between;align-items:center;padding:8px 0}
 button,input,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 14px}
@@ -59,11 +59,35 @@ select{font:inherit;width:100%;color:var(--ink);background:var(--card);border:1p
 #chats small{display:block;opacity:.6;margin:10px 4px 4px}
 #video{color:var(--ink);text-decoration:none;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px}
 #video[hidden]{display:none}
+header button{width:44px;height:44px;padding:0;border-radius:50%;border:0;background:var(--card);font-size:20px}
+header #new{font-size:24px}
+#title{display:flex;align-items:center;gap:8px;font-size:1.1rem;direction:ltr}
+.logo,#title::before,#hello::before{content:"S";display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:linear-gradient(135deg,#14b8a6,#6366f1);color:#fff;font-weight:700;font-size:16px}
+#hello{display:flex;flex-direction:column;align-items:center;gap:16px;font-weight:500;font-size:1.45rem}
+#hello::before{width:68px;height:68px;border-radius:22px;font-size:36px}
+#log{scroll-behavior:smooth;gap:18px}
+#log p{animation:in .3s ease both}
+#log p.me{border:0;border-radius:20px}
+#log p.wait{animation:dot 1s ease-in-out infinite alternate;font-size:1.6rem}
+#log pre{direction:ltr;text-align:left;background:var(--card);padding:10px;border-radius:12px;overflow:auto;font-size:13px;line-height:1.5;margin:6px 0}
+#log code{background:var(--card);border-radius:6px;padding:1px 5px;direction:ltr;unicode-bidi:embed}
+#log pre code{padding:0}
+#log h4{margin:6px 0 0;font-size:1.1rem}
+#f{box-shadow:0 2px 18px #0002;border:1px solid var(--line)}
+#f #msg{outline:0;background:none}
+button{transition:transform .15s,opacity .15s}
+button:active{transform:scale(.93)}
+#f #row .send{background:linear-gradient(135deg,#14b8a6,#6366f1);color:#fff}
+#orb{background:radial-gradient(circle at 30% 30%,#5eead4,#6366f1 70%);box-shadow:0 0 60px #6366f166}
+dialog[open]{animation:in .25s ease}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+@keyframes dot{from{opacity:.25}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
 <div id="app">
-<header><button id="open" aria-label="ڕێکخستن">☰</button><b id="title"></b><span><button id="new">چاتی نوێ</button></span></header>
+<header><button id="open" aria-label="ڕێکخستن">☰</button><b id="title"></b><span><button id="new" aria-label="چاتی نوێ">＋</button></span></header>
 <div id="log" aria-live="polite"></div>
 <form id="f"><input id="msg" placeholder="هەرچی دەتەوێت بپرسە" autocomplete="off">
 <div id="row" dir="ltr"><button type="button" id="pick" aria-label="وێنە"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><span id="note" dir="rtl"></span><button type="button" id="call" aria-label="پەیوەندی دەنگی"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></button><button type="button" id="mic" aria-label="پەیامی دەنگی"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button class="send" aria-label="بنێرە"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div>
@@ -92,8 +116,14 @@ try{chats=JSON.parse(localStorage.getItem('chats'))||[];cur=+localStorage.getIte
 const store=()=>{for(;;){try{localStorage.setItem('chats',JSON.stringify(chats));return}catch(e){if(chats.length<2)return;let k=chats.length-1;while(k>0&&chats[k].pin)k--;chats.splice(k,1)}}};
 const save=()=>{try{localStorage.setItem('bot',JSON.stringify(cfg));localStorage.setItem('chat',JSON.stringify(history.slice(-30)));localStorage.setItem('cur',cur)}catch(e){}
 if(history.length){const old=chats.find(c=>c.id===cur);let n=0;chats=[{id:cur,title:history[0].content.slice(0,35),msgs:history.slice(-30),pin:old?.pin},...chats.filter(c=>c.id!==cur)].filter(c=>c.pin||++n<=30);store()}};
-function show(p,t){const e=t.indexOf('```edit');if(e>=0){p.textContent=t.slice(0,e).trim()||'🖼';return}
-const i=t.indexOf('```html');if(i<0){p.textContent=t;return}
+// Escape first, then turn simple Markdown into formatting
+const md=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;').split(/```\w*\n?/).map((x,i)=>i%2?`<pre><code>${x}</code></pre>`:x.replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/^#{1,4} (.*)$/gm,'<h4>$1</h4>').replace(/^[*-] /gm,'• ')).join('');
+function show(p,t){p.classList.toggle('wait',t==='…');const v=t.match(/```video\s*([\s\S]*?)```/);if(v){p.textContent=t.slice(0,v.index).trim();
+const box=document.createElement('span'),b=document.createElement('button');box.style.display='block';box.dir='ltr';box.textContent=v[1].trim();
+b.type='button';b.textContent='🎬 کۆپی بکە و Flow بکەرەوە';b.onclick=async()=>{try{await navigator.clipboard.writeText(v[1].trim())}catch(e){prompt('کۆپی بکە',v[1].trim())}location.href='https://labs.google/flow'};
+p.append(box,b);return}
+const e=t.indexOf('```edit');if(e>=0){p.textContent=t.slice(0,e).trim()||'🖼';return}
+const i=t.indexOf('```html');if(i<0){p.innerHTML=md(t);return}
 const rest=t.slice(i+7),end=rest.indexOf('```');p.textContent=t.slice(0,i)+(end<0?'🎮 یارییەکە دروست دەکرێت…':'');
 if(end<0)return;const code=rest.slice(0,end).trim(),row=document.createElement('span');row.style.display='flex';row.style.gap='8px';
 const btn=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;row.appendChild(b)};
