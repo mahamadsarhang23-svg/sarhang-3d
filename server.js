@@ -5,8 +5,6 @@ const KEY = process.env.GEMINI_API_KEY;
 const MODEL = process.env.MODEL || 'gemini-3.5-flash-lite';
 const hits = new Map();
 setInterval(() => hits.clear(), 60000);
-let today = 0;
-setInterval(() => (today = 0), 86400000);
 
 const send = (res, code, body, type = 'application/json; charset=utf-8') => {
   res.writeHead(code, { 'content-type': type });
@@ -21,10 +19,10 @@ http.createServer((req, res) => {
     return send(res, 200, fs.readFileSync(path.join(__dirname, page[1])), 'text/html; charset=utf-8');
   if (req.method !== 'POST' || req.url !== '/api/chat') return send(res, 404, '{}');
 
-  // Limits protect your bill: 10 per minute per address, 500 per day in total
-  const ip = req.socket.remoteAddress;
+  // Spam protection only: 60 requests per minute for each visitor, no daily cap
+  const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress).split(',')[0];
   hits.set(ip, (hits.get(ip) || 0) + 1);
-  if (hits.get(ip) > 30 || ++today > 500) return send(res, 429, '{}');
+  if (hits.get(ip) > 60) return send(res, 429, '{}');
 
   let raw = '';
   req.on('data', c => { raw += c; if (raw.length > 4000000) req.destroy(); });

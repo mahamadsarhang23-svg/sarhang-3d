@@ -316,9 +316,9 @@ if(!f){if(++quiet>3){hang();break}continue}quiet=0;say('بیر دەکەمەوە�
 const messages=[...history.slice(-10),{role:'user',content:''}].map(m=>({role:m.role,content:m.content.slice(0,2000)}));
 const {text,heard}=await post({messages,file:f,phone:true});
 if(id!==call)break;history.push({role:'user',content:heard||'🎤'},{role:'assistant',content:text});save();
-const {audio}=await post({tts:text.slice(0,1500)});
-if(id===call)await play(audio);
-}catch(e){if(id!==call)break;say(e===429?'سنووری بەکارهێنان پڕ بووە':'هەڵەیەک ڕوویدا');await new Promise(r=>setTimeout(r,2500));hang()}}};
+try{const {audio}=await post({tts:text.slice(0,1500)});if(id===call)await play(audio)}
+catch(e){if(id!==call)break;say(text);await new Promise(r=>setTimeout(r,Math.min(15000,3000+text.length*60)))}
+}catch(e){if(id!==call)break;const denied=e?.name==='NotAllowedError';say(denied?'ڕێگە بە مایکرۆفۆن بدە':'کەمێک چاوەڕێ بکە…',true);await new Promise(r=>setTimeout(r,denied?2500:8000));if(denied)hang()}}};
 $('end').onclick=hang;
 $('shut').onclick=()=>{$('game').hidden=true;$('frame').srcdoc=''};
 $('f').onsubmit=e=>{e.preventDefault();send()};
