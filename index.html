@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Sarhang</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@500;700&family=Vazirmatn:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700&display=swap">
 <style>
 :root{color-scheme:light;--bg:#fff;--card:#f1f2f4;--ink:#1c1e22;--line:#dfe1e5;--acc:#1c1e22;--on:#fff}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#17181b;--card:#25272b;--ink:#ececee;--line:#383b40;--acc:#ececee;--on:#17181b}}
@@ -83,39 +83,41 @@ dialog[open]{animation:in .25s ease}
 @keyframes in{from{opacity:0;transform:translateY(8px)}}
 @keyframes dot{from{opacity:.25}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-/* new design */
-:root,:root{color-scheme:dark;--bg:#14161b;--card:#22252d;--ink:#f1f3f7;--line:#ffffff1f;--acc:#f1f3f7;--on:#14161b}
-body{background:radial-gradient(60% 30% at 0 100%,#0f766e40,transparent),radial-gradient(60% 30% at 100% 100%,#4f46e540,transparent),var(--bg)}
-header{padding:10px 0}
-header button{display:grid;place-items:center;background:#ffffff0f;border:1px solid var(--line)}
-#title{font-size:1.25rem}
-#title::before{width:36px;height:36px;border-radius:11px;font-size:19px;box-shadow:0 0 18px #14b8a666}
-#hello{width:100%;gap:14px;font-weight:700;font-size:1.55rem}
+:root{color-scheme:dark!important;--bg:#111318!important;--card:#ffffff12!important;--ink:#f1f2f6!important;--line:#ffffff1f!important;--on:#111318!important}
+body{background:radial-gradient(90% 55% at 0% 100%,#14b8a62b,transparent),radial-gradient(90% 55% at 100% 100%,#6366f12b,transparent),#111318}
+dialog,#phone,#game{background:#171a21}
+header{gap:8px}
+#right{display:flex;gap:8px;min-width:96px;justify-content:flex-end}
+header #open{margin-inline-end:52px}
+#gear[hidden]{display:none}
+header button{border:1px solid var(--line)}
+#log{display:flex}
+#hello{margin:auto;width:100%;gap:10px}
 #hello::before{display:none}
-#ball{width:min(78vw,300px,34dvh);aspect-ratio:1;flex:none}
-#quick{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;max-width:390px}
-#quick button{font-size:.92rem;font-weight:400;padding:7px 16px;border-radius:30px;background:#ffffff0d}
-#f{background:linear-gradient(120deg,#14b8a61a,#ffffff0a,#6366f11f);border:1px solid var(--line);border-radius:28px;padding:10px}
-#f #msg{background:#0003;border:1px solid #ffffff12;border-radius:30px;padding:11px 16px}
-#f #row button{width:48px;height:48px;background:#ffffff12;border:1px solid var(--line)}
-#f #row .send{background:linear-gradient(135deg,#14b8a6,#6366f1)}
-#f #row #call{box-shadow:0 0 18px #2dd4bf66;border-color:#5eead480}
-#f #row #mic.on{background:#d93a3a}
-body,#log p{font-family:'Noto Kufi Arabic',Vazirmatn,sans-serif;font-weight:500}
-#draw{position:fixed;inset:0;z-index:7;background:#000;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom)}
-#draw[hidden]{display:none}
-#pad{margin:auto;max-width:100%;max-height:calc(100% - 120px);min-height:0;touch-action:none}
-#tools{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:10px 0}
-#tools .dot{width:38px;height:38px;border-radius:50%;padding:0;border:2px solid #fff8}
-#log p{font-weight:700;font-size:1.02rem;line-height:2}
-#log p.me{background:linear-gradient(135deg,#14b8a638,#6366f150);border:1px solid #ffffff1f}
-#log{position:relative;z-index:1}
-#title{font-size:0!important}
+#hello h2{margin:0;font-size:1.6rem}
+.orb{max-width:100%;filter:drop-shadow(0 0 22px #22d3ee66)}
+#chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+#chips button{border-radius:30px;font-size:.92rem;padding:6px 14px}
+#f{background:#ffffff10;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-radius:28px}
+#f #msg{background:#0003;border:1px solid var(--line);border-radius:20px;padding:10px 14px}
+#f #row #call{box-shadow:0 0 16px #6366f188}
+#orb{background:none;box-shadow:none;width:220px;height:220px}
+#orb.think{animation:p 1s infinite alternate}
+body,input,textarea,button{font-weight:500}
+#log p{font-size:1.08rem}
+#mark{position:fixed;inset:0;z-index:7;background:#111318;display:flex;flex-direction:column;gap:8px;padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom))}
+#mark[hidden]{display:none}
+#wrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+#pad{max-width:100%;max-height:100%;touch-action:none;border-radius:12px}
+.bar{display:flex;gap:8px;justify-content:space-between;align-items:center}
+.bar button.on{background:#6366f1;border-color:#6366f1}
+.bar button.send{background:linear-gradient(135deg,#14b8a6,#6366f1);color:#fff;border:0}
+#ink{width:44px;height:44px;border:0;background:none;padding:0}
 </style>
 </head>
 <body>
 <div id="app">
-<header><button id="open" aria-label="ڕێکخستن">☰</button><b id="title"></b><span><button id="new" aria-label="چاتی نوێ"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4H6a2 2 0 0 0-2 2v14l4-3h10a2 2 0 0 0 2-2v-4M18 3v7M14.5 6.5h7"/></svg></button></span></header>
+<header><button id="open" aria-label="ڕێکخستن">☰</button><b id="title"></b><span id="right"><button id="gear" aria-label="ڕێکخستن" hidden>⚙</button><button id="new" aria-label="چاتی نوێ">＋</button></span><span></span></header>
 <div id="log" aria-live="polite"></div>
 <form id="f"><input id="msg" placeholder="هەرچی دەتەوێت بپرسە" autocomplete="off">
 <div id="row" dir="ltr"><button type="button" id="pick" aria-label="وێنە"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><span id="note" dir="rtl"></span><button type="button" id="call" aria-label="پەیوەندی دەنگی"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></button><button type="button" id="mic" aria-label="پەیامی دەنگی"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button class="send" aria-label="بنێرە"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div>
@@ -125,17 +127,19 @@ body,#log p{font-family:'Noto Kufi Arabic',Vazirmatn,sans-serif;font-weight:500}
 <div id="game" hidden><button id="shut">✕ داخستن</button><iframe id="frame" sandbox="allow-scripts" title="یاری"></iframe></div>
 <dialog id="side"><div id="panel"><div class="top"><b>Sarhang</b><button id="shutside" aria-label="داخستن">✕</button></div>
 <div id="chats"></div><a id="video" href="https://labs.google/flow" target="_blank" rel="noopener">🎬 ڤیدیۆی AI</a><div class="top"><button id="cfg" hidden>⚙ ڕێکخستن</button><span></span><button id="fresh" class="send">＋ چاتی نوێ</button></div></div></dialog>
+<div id="mark" hidden><div class="bar"><button type="button" id="drop" aria-label="لابردن">✕</button><button type="button" id="undo" aria-label="گەڕاندنەوە">↶</button></div>
+<div id="wrap"><canvas id="pad"></canvas></div>
+<div class="bar"><button type="button" data-tool="pen" class="on">✏️ قەڵەم</button><button type="button" data-tool="high">🖍 ماڕکەر</button><button type="button" data-tool="text">🔤 نووسین</button><input type="color" id="ink" value="#e5383b" aria-label="ڕەنگ"></div>
+<div class="bar"><button type="button" id="show" class="send">✓ نیشانم دا</button><button type="button" id="keep">بیخەرە سەر وێنەکە</button></div></div>
 <dialog id="set"><form method="dialog" style="display:block">
 <label>ناو <input id="name" maxlength="30"></label>
 <label>کەسایەتی <input id="style"></label>
 <label>ڕێگەپێدراو <textarea id="yes" rows="2"></textarea></label>
 <label>قەدەخە <textarea id="no" rows="2"></textarea></label>
-<label>زمان / Language <select id="lang"><option value="auto">Auto</option><option value="ku">کوردی</option><option value="en">English</option></select></label>
 <label>دەنگ <select id="voice"><option value="Kore">Kore</option><option value="Aoede">Aoede</option><option value="Puck">Puck</option><option value="Charon">Charon</option></select></label>
 <button type="button" id="publish">بڵاوکردنەوە بۆ هەمووان</button>
 <button class="send">تەواو</button>
 </form></dialog>
-<div id="draw" hidden><canvas id="pad"></canvas><div id="tools"></div></div>
 <script>
 const $=id=>document.getElementById(id);
 const post=async body=>{const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw r.status;return r.json()};
@@ -160,33 +164,6 @@ const btn=(label,fn)=>{const b=document.createElement('button');b.type='button';
 btn('▶ یاریکردن',()=>{$('frame').srcdoc=code;$('game').hidden=false});
 btn('⬇ دابەزاندن',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([code],{type:'text/html'}));a.download='game.html';a.click()});
 p.appendChild(row)}
-// Draw on a photo before sending it, or ask AI to edit it
-function openDraw(i){const k=Math.min(1,1280/Math.max(i.width,i.height)),c=$('pad'),x=c.getContext('2d');c.width=i.width*k;c.height=i.height*k;
-let strokes=[],now=null,color='#ff3b30';
-const paint=()=>{x.drawImage(i,0,0,c.width,c.height);x.lineCap=x.lineJoin='round';x.lineWidth=Math.max(4,c.width/110);
-for(const s of strokes){x.strokeStyle=s.color;x.beginPath();s.pts.forEach((p,n)=>x[n?'lineTo':'moveTo'](...p));x.stroke()}};
-const at=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
-c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);now={color,pts:[at(e),at(e)]};strokes.push(now);paint()};
-c.onpointermove=e=>{if(now){now.pts.push(at(e));paint()}};c.onpointerup=c.onpointercancel=()=>now=null;
-const close=()=>{$('draw').hidden=true;URL.revokeObjectURL(i.src)};
-const bar=$('tools');bar.innerHTML='';
-const btn=(label,fn,bg)=>{const b=document.createElement('button');b.type='button';b.textContent=label;if(bg)b.style.background=bg;b.onclick=fn;bar.appendChild(b);return b};
-for(const col of ['#ff3b30','#ffd60a','#30d158','#0a84ff','#ffffff'])btn('',e=>{color=col},col).className='dot';
-btn('↩️',()=>{strokes.pop();paint()});btn('✕',close);
-const attach=()=>{const url=c.toDataURL('image/jpeg',.85),big=document.createElement('canvas');big.width=c.width;big.height=c.height;big.getContext('2d').drawImage(i,0,0,c.width,c.height);file={mime:'image/jpeg',data:url.split(',')[1],url,big}};
-btn('✓ هاوپێچی بکە',()=>{attach();note('وێنە هەڵبژێردرا ✓');close()});
-btn('✨ دەستکاریی AI',async()=>{const q=$('msg').value.trim()||prompt('چی لە وێنەکە بکەم؟');if(!q||busy)return;
-attach();const f=file;file=null;close();busy=true;$('msg').value='';
-const mine=line(q,true),im=new Image();im.src=f.url;mine.prepend(im);const out=line('…');
-try{const r=await post({messages:[],img:{data:f.data,prompt:q}});if(!r.image)throw 0;
-show(out,'فەرموو:');const pic=new Image();pic.src=`data:${r.mime};base64,${r.image}`;
-const b=document.createElement('button');b.type='button';b.textContent='⬇ پاشەکەوتی بکە';b.style.display='block';
-b.onclick=async()=>{const blob=await(await fetch(pic.src)).blob(),fl=new File([blob],'sarhang.png',{type:blob.type});
-if(navigator.canShare?.({files:[fl]}))navigator.share({files:[fl]}).catch(()=>{});else{const a=document.createElement('a');a.href=pic.src;a.download=fl.name;a.click()}};
-out.append(pic,b);history.push({role:'user',content:q},{role:'assistant',content:'🖼 وێنەکە دەستکاری کرا'});save()}
-catch(s){show(out,s===429?'سنووری وێنە پڕ بووە.':'دەستکاریی AI سەرکەوتوو نەبوو. پێویستی بە billing هەیە، یان داواکارییەکە ڕەتکرایەوە.')}
-busy=false},'linear-gradient(135deg,#14b8a6,#6366f1)');
-$('draw').hidden=false;paint()}
 let photo=null;
 function edit(o){const n=(v,d,lo,hi)=>Math.min(hi,Math.max(lo,Number.isFinite(+v)?+v:d));
 const turn=[90,180,270].includes(+o.rotate)?+o.rotate:0,sw=turn%180?photo.height:photo.width,sh=turn%180?photo.width:photo.height;
@@ -207,48 +184,34 @@ b.onclick=()=>c.toBlob(async blob=>{const f=new File([blob],'sarhang.jpg',{type:
 if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}}else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=f.name;a.click()}},'image/jpeg',.92);
 p.append(im,b)}catch(e){p.append(' (دەستکارییەکە سەرکەوتوو نەبوو)')}}
 function line(t,me){$('hello')?.remove();const p=document.createElement('p');if(me)p.className='me';$('log').appendChild(p);if(me)p.textContent=t;else show(p,t);$('log').scrollTop=1e9;return p}
-// English interface when the owner picks English
-function english(){const en=cfg.lang==='en';$('msg').placeholder=en?'Ask anything…':'هەرچی دەتەوێت بپرسە';$('msg').dir=en?'ltr':'auto';
-const h=$('hello');if(!en||!h)return;[...h.childNodes].find(n=>n.nodeType===3).textContent='Hello! How can I help you?';
-h.dir='ltr';h.querySelectorAll('#quick button').forEach((b,i)=>b.textContent=['🖼️ Edit a photo','🎮 Make a game','💡 Ask a question','🎙️ Voice call'][i])}
-function draw(){queueMicrotask(english);$('title').textContent=cfg.name==='Sarhang'?'سەرهەنگ':cfg.name;$('log').innerHTML='';
+// Glowing sphere made of wavy dotted rings
+function orbCanvas(size){const c=document.createElement('canvas'),k=Math.min(devicePixelRatio,2);c.width=c.height=size*k;c.style.width=c.style.height=size+'px';c.className='orb';
+const x=c.getContext('2d'),calm=matchMedia('(prefers-reduced-motion: reduce)').matches;let seen=false;
+const frame=ms=>{if(c.isConnected)seen=true;else if(seen)return;const t=ms/1400,m=c.width/2;x.clearRect(0,0,c.width,c.height);x.globalCompositeOperation='lighter';
+for(let r=0;r<14;r++){x.fillStyle=`hsla(${170+r*7},85%,62%,.55)`;for(let i=0;i<190;i++){const a=i/190*Math.PI*2,w=Math.sin(a*5+t*(r%2?1:-1.3)+r*.5)*.09+Math.sin(a*3-t*.7+r)*.05,R=m*(.74+w);
+x.fillRect(m+Math.cos(a)*R,m+Math.sin(a)*R*(.97+.03*Math.sin(t+r)),1.4*k,1.4*k)}}
+if(!calm)requestAnimationFrame(frame)};
+requestAnimationFrame(frame);return c}
+function draw(){$('title').textContent=cfg.name;$('log').innerHTML='';
 if(history.length)history.forEach(m=>line(m.content,m.role==='user'));
-else{const d=document.createElement('div');d.id='hello';d.textContent='سڵاو! چۆن یارمەتیت بدەم؟';
-const g=document.createElement('div');g.id='quick';
-const type=t=>()=>{$('msg').value=t;$('msg').focus()};
-for(const [label,fn] of [['🖼️ دەستکاریی وێنە',()=>{$('msg').value='ئەم وێنەیە جوان بکە';$('pick').click()}],['🎮 یارییەک دروست بکە',type('یارییەکی 3D دروست بکە دەربارەی ')],['💡 پرسیارێک بپرسە',type('')],['🎙️ پەیوەندی دەنگی',()=>$('call').click()]]){
-const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;g.appendChild(b)}
-const c=document.createElement('canvas');c.id='ball';d.prepend(c);d.appendChild(g);$('log').appendChild(d);ball(c)}}
-// Moving particle sphere
-function ball(c){const x=c.getContext('2d'),S=600,still=matchMedia('(prefers-reduced-motion:reduce)').matches;c.width=c.height=S;
-const frame=ms=>{if(!c.isConnected)return;const t=ms/1400;x.clearRect(0,0,S,S);x.globalCompositeOperation='source-over';
-const g=x.createRadialGradient(300,300,120,300,300,300);g.addColorStop(0,'#0000');g.addColorStop(.6,'#2dd4bf30');g.addColorStop(1,'#0000');x.fillStyle=g;x.fillRect(0,0,S,S);
-x.globalCompositeOperation='lighter';
-for(let k=0;k<22;k++){for(let i=0;i<300;i++){const a=i/300*Math.PI*2,w=Math.sin(a*5+t+k*.28)*.09+Math.sin(a*3-t*1.3+k*.5)*.06,r=225*(.82+w+(k-11)*.004);
-const px=300+Math.cos(a)*r,py=300+Math.sin(a)*r,m=(px+py)/1200;
-x.fillStyle=`hsla(${165+m*105},85%,65%,.5)`;x.fillRect(px,py,2,2)}}
-x.strokeStyle='#67e8f955';x.lineWidth=2;x.beginPath();x.arc(300,300,228,0,7);x.stroke();
-if(!still)requestAnimationFrame(frame)};
-requestAnimationFrame(frame)}
-cfg.voice=cfg.voice||'Kore';cfg.lang=cfg.lang||'auto';$('lang').value=cfg.lang;$('lang').onchange=()=>{cfg.lang=$('lang').value;save();draw()};
-['name','style','yes','no','voice'].forEach(k=>{$(k).value=cfg[k];$(k).oninput=()=>{cfg[k]=$(k).value;$('title').textContent=cfg.name==='Sarhang'?'سەرهەنگ':cfg.name;save()}});
+else{const d=document.createElement('div');d.id='hello';const h=document.createElement('h2');h.textContent='سڵاو! چۆن یارمەتیت بدەم؟';
+const chips=document.createElement('div');chips.id='chips';
+for(const [label,fn] of [['🖼 دەستکاریی وێنە',()=>$('img').click()],['🎮 یارییەک دروست بکە',()=>{$('msg').value='یارییەکی 3D ـم بۆ دروست بکە: ';$('msg').focus()}],['💡 پرسیارێک بپرسە',()=>$('msg').focus()],['🎙 پەیوەندی دەنگی',()=>$('call').click()]]){
+const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;chips.appendChild(b)}
+d.append(orbCanvas(230),h,chips);$('log').appendChild(d)}}
+cfg.voice=cfg.voice||'Kore';
+['name','style','yes','no','voice'].forEach(k=>{$(k).value=cfg[k];$(k).oninput=()=>{cfg[k]=$(k).value;$('title').textContent=cfg.name;save()}});
 $('open').onclick=()=>{list();$('side').showModal()};
 $('side').onclick=e=>{if(e.target===$('side'))$('side').close()};
 $('shutside').onclick=()=>$('side').close();
 $('fresh').onclick=()=>{$('new').click();$('side').close()};
+$('gear').onclick=()=>$('set').showModal();
 $('cfg').onclick=()=>{$('side').close();$('set').showModal()};
 // The menu shows only on a device that has opened the owner link
-const own=()=>{let o=location.hash==='#sarhang-admin';try{if(o)localStorage.setItem('owner','1');o=o||localStorage.getItem('owner')==='1'}catch(e){}$('cfg').hidden=!o};
+const own=()=>{let o=location.hash==='#sarhang-admin';try{if(o)localStorage.setItem('owner','1');o=o||localStorage.getItem('owner')==='1'}catch(e){}$('cfg').hidden=!o;$('gear').hidden=!o};
 own();addEventListener('hashchange',own);
 $('new').onclick=()=>{if(busy)return;photo=null;history=[];cur=Date.now();save();draw()};
 if(history.length&&!chats.some(c=>c.id===cur))save();
-// After 30 minutes away, open a fresh chat; the old one stays in the list
-const seen=()=>{try{localStorage.setItem('seen',Date.now())}catch(e){}};
-const fresh30=()=>{let t=0;try{t=+localStorage.getItem('seen')}catch(e){}
-if(t&&Date.now()-t>18e5&&history.length&&!busy){save();history=[];cur=Date.now();save();draw()}seen()};
-document.addEventListener('visibilitychange',()=>document.hidden?seen():fresh30());
-addEventListener('pagehide',seen);setInterval(()=>{if(!document.hidden)seen()},60000);
-setTimeout(fresh30);
 function list(){$('chats').innerHTML='';
 if(!chats.length)$('chats').textContent='هێشتا هیچ چاتێک نییە';
 const head=t=>{const h=document.createElement('small');h.textContent=t;$('chats').appendChild(h)};
@@ -261,14 +224,11 @@ del.onclick=()=>{if(busy||!confirm('ئەم چاتە بسڕدرێتەوە؟'))ret
 row.append(go,pin,del);$('chats').appendChild(row)};
 for(const [t,pinned] of [['هەڵواسراو',true],['دواییەکان',false]]){const g=chats.filter(c=>!!c.pin===pinned);if(g.length){head(t);g.forEach(item)}}}
 // Settings come from the server, so they are the same for everyone
-post({info:true}).then(o=>{Object.assign(cfg,o);cfg.lang=cfg.lang||'auto';$('lang').value=cfg.lang;if($('hello'))setTimeout(draw);['name','style','yes','no','voice'].forEach(k=>$(k).value=cfg[k]);$('title').textContent=cfg.name==='Sarhang'?'سەرهەنگ':cfg.name}).catch(()=>{});
-$('publish').onclick=async()=>{const b=$('publish');let pass='';try{pass=localStorage.getItem('pass')||''}catch(e){}
-pass=pass||prompt('وشەی نهێنی admin');if(!pass)return;const label=b.textContent;b.disabled=true;b.textContent='…';
-try{await post({publish:{name:cfg.name,style:cfg.style,yes:cfg.yes,no:cfg.no,voice:cfg.voice,lang:cfg.lang},pass});
-try{localStorage.setItem('pass',pass)}catch(e){}alert('پاشەکەوت کرا ✓ دوای ۲ خولەک بۆ هەمووان دەگۆڕێت')}
-catch(s){if(s===401)try{localStorage.removeItem('pass')}catch(e){}
-alert(s===401?'وشەی نهێنی هەڵەیە':s===501?'هێشتا GITHUB_TOKEN و ADMIN_PASSWORD لە Vercel دانەنراون':'پاشەکەوت نەبوو، دووبارە هەوڵ بدە')}
-b.disabled=false;b.textContent=label};
+post({info:true}).then(o=>{Object.assign(cfg,o);['name','style','yes','no','voice'].forEach(k=>$(k).value=cfg[k]);$('title').textContent=cfg.name}).catch(()=>{});
+$('publish').onclick=async()=>{const t=JSON.stringify({name:cfg.name,style:cfg.style,yes:cfg.yes,no:cfg.no,voice:cfg.voice},null,2);
+try{await navigator.clipboard.writeText(t)}catch(e){prompt('ئەمە کۆپی بکە',t)}
+location.href='https://github.com/mahamadsarhang23-svg/sarhang-3d/edit/main/config.json'};
+
 draw();
 let file=null,rec=null,ac=null;
 const note=t=>$('note').textContent=t;
@@ -277,7 +237,10 @@ $('pick').onclick=()=>$('img').click();
 $('img').onchange=()=>{const f=$('img').files[0];if(!f)return;
 if(f.type.startsWith('video')){$('img').value='';video(f);return}
 const i=new Image();
-i.onload=()=>openDraw(i);
+i.onload=()=>{const k=Math.min(1,1280/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);
+const url=c.toDataURL('image/jpeg',.8);
+const big=document.createElement('canvas'),m=Math.min(1,2048/Math.max(i.width,i.height));big.width=i.width*m;big.height=i.height*m;big.getContext('2d').drawImage(i,0,0,big.width,big.height);
+file={mime:'image/jpeg',data:url.split(',')[1],url,big};openMark();note('وێنە هەڵبژێردرا ✓');URL.revokeObjectURL(i.src)};
 i.onerror=()=>note('وێنەکە نەکرایەوە');i.src=URL.createObjectURL(f);$('img').value=''};
 function wav(d){const b=new DataView(new ArrayBuffer(44+d.length*2)),w=(o,t)=>[...t].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));
 w(0,'RIFF');b.setUint32(4,36+d.length*2,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,16000,true);b.setUint32(28,32000,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,d.length*2,true);
@@ -298,6 +261,26 @@ extra.push({mime:'audio/wav',data:await b64(wav((await off.startRendering()).get
 file={mime:'video',url:thumb,extra};note(sound?'ڤیدیۆ هەڵبژێردرا ✓':'ڤیدیۆ هەڵبژێردرا ✓ (بەبێ دەنگ)')}
 catch(e){note('ڤیدیۆکە نەکرایەوە')}
 URL.revokeObjectURL(url)}
+// Markup editor: pen, highlighter, text and emoji on the chosen photo
+let marks=[],tool='pen',base=null,stroke=null;
+function paint(){const c=$('pad'),x=c.getContext('2d'),u=c.width/100;x.drawImage(base,0,0);
+for(const m of marks){x.save();if(m.text){x.font=`700 ${u*8}px Vazirmatn,sans-serif`;x.textAlign='center';x.direction='rtl';x.lineWidth=u;x.strokeStyle='#000';x.fillStyle=m.color;x.strokeText(m.text,...m.at);x.fillText(m.text,...m.at)}
+else{x.strokeStyle=m.color;x.lineCap=x.lineJoin='round';x.lineWidth=m.tool==='high'?u*5:u;x.globalAlpha=m.tool==='high'?.4:1;x.beginPath();m.pts.forEach((p,i)=>x[i?'lineTo':'moveTo'](...p));x.stroke()}x.restore()}}
+function openMark(){base=file.big;marks=[];$('pad').width=base.width;$('pad').height=base.height;paint();$('mark').hidden=false}
+const spot=e=>{const c=$('pad'),r=c.getBoundingClientRect();return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
+$('pad').onpointerdown=e=>{const color=$('ink').value;
+if(tool==='text'){const t=prompt('نووسین یان ئیمۆجی بنووسە');if(t){marks.push({text:t,color,at:spot(e)});paint()}return}
+$('pad').setPointerCapture(e.pointerId);stroke={tool,color,pts:[spot(e)]};marks.push(stroke);paint()};
+$('pad').onpointermove=e=>{if(stroke){stroke.pts.push(spot(e));paint()}};
+$('pad').onpointerup=$('pad').onpointercancel=()=>stroke=null;
+for(const b of document.querySelectorAll('[data-tool]'))b.onclick=()=>{tool=b.dataset.tool;document.querySelectorAll('[data-tool]').forEach(o=>o.classList.toggle('on',o===b))};
+$('undo').onclick=()=>{marks.pop();paint()};
+function finish(keep){if(marks.length){const c=$('pad'),k=Math.min(1,1280/Math.max(c.width,c.height)),small=document.createElement('canvas');small.width=c.width*k;small.height=c.height*k;small.getContext('2d').drawImage(c,0,0,small.width,small.height);
+const url=small.toDataURL('image/jpeg',.85);file.url=url;file.data=url.split(',')[1];
+if(keep){const big=document.createElement('canvas');big.width=c.width;big.height=c.height;big.getContext('2d').drawImage(c,0,0);file.big=big;file.keep=true}else file.marked=true}
+$('mark').hidden=true}
+$('show').onclick=()=>finish(false);$('keep').onclick=()=>finish(true);
+$('drop').onclick=()=>{file=null;note('');$('mark').hidden=true};
 $('mic').onclick=async()=>{
 if(rec){rec.stop();return}
 if(busy)return;
@@ -323,9 +306,10 @@ const voice=f&&f.mime.startsWith('audio');
 const shown=q||(voice?'🎤 پەیامی دەنگی':f.mime==='video'?'🎬 ڤیدیۆ':'🖼 وێنە');
 const mine=line(shown,true);
 if(f&&f.url){const im=new Image();im.src=f.url;mine.prepend(im)}
+if(f?.keep){const b=document.createElement('button');b.type='button';b.textContent='⬇ پاشەکەوت';b.onclick=()=>f.big.toBlob(async blob=>{const x=new File([blob],'sarhang.jpg',{type:'image/jpeg'});if(navigator.canShare?.({files:[x]})){try{await navigator.share({files:[x]})}catch(e){}}else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=x.name;a.click()}},'image/jpeg',.92);mine.append(b)}
 const out=line('…');
 try{
-const messages=[...history.slice(-10),{role:'user',content:f?.extra?(q||'ئەم ڤیدیۆیە چییە؟')+' (These are frames of one video in order, plus its audio if attached.)':q}].map((m,i,all)=>({role:m.role,content:m.content.slice(0,m.content.includes('```')&&!all.slice(i+1).some(x=>x.content.includes('```'))?60000:2000)}));
+const messages=[...history.slice(-10),{role:'user',content:f?.extra?(q||'ئەم ڤیدیۆیە چییە؟')+' (These are frames of one video in order, plus its audio if attached.)':f?.marked?q+' (I drew marks on the photo to show the places I mean.)':q}].map((m,i,all)=>({role:m.role,content:m.content.slice(0,m.content.includes('```')&&!all.slice(i+1).some(x=>x.content.includes('```'))?60000:2000)}));
 const body={cfg,messages,file:f&&!f.extra?{mime:f.mime,data:f.data}:null,extra:f?.extra};
 let text='';
 if(voice)text=(await post(body)).text;
@@ -366,10 +350,11 @@ if(!f){if(++quiet>3){hang();break}continue}quiet=0;say('بیر دەکەمەوە�
 const messages=[...history.slice(-10),{role:'user',content:''}].map(m=>({role:m.role,content:m.content.slice(0,2000)}));
 const {text,heard}=await post({messages,file:f,phone:true});
 if(id!==call)break;history.push({role:'user',content:heard||'🎤'},{role:'assistant',content:text});save();
-try{const {audio}=await post({tts:text.slice(0,1500)});if(id===call)await play(audio)}
-catch(e){if(id!==call)break;say(text);await new Promise(r=>setTimeout(r,Math.min(15000,3000+text.length*60)))}
-}catch(e){if(id!==call)break;const denied=e?.name==='NotAllowedError';say(denied?'ڕێگە بە مایکرۆفۆن بدە':'کەمێک چاوەڕێ بکە…',true);await new Promise(r=>setTimeout(r,denied?2500:8000));if(denied)hang()}}};
+const {audio}=await post({tts:text.slice(0,1500)});
+if(id===call)await play(audio);
+}catch(e){if(id!==call)break;say(e===429?'سنووری بەکارهێنان پڕ بووە':'هەڵەیەک ڕوویدا');await new Promise(r=>setTimeout(r,2500));hang()}}};
 $('end').onclick=hang;
+$('orb').appendChild(orbCanvas(220));
 $('shut').onclick=()=>{$('game').hidden=true;$('frame').srcdoc=''};
 $('f').onsubmit=e=>{e.preventDefault();send()};
 </script>
