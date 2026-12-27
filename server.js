@@ -1,6 +1,9 @@
 const http = require('http'), fs = require('fs'), path = require('path');
 // Owner settings: only someone with access to the GitHub repository can change these
 const OWNER = require('./config.json');
+// Named explicitly so that the host bundles this page with the server
+let MOVIE;
+try { MOVIE = fs.readFileSync(path.join(__dirname, 'movie.html')); } catch (e) { console.error('movie.html is missing'); }
 const KEY = process.env.GEMINI_API_KEY;
 const MODEL = process.env.MODEL || 'gemini-3.5-flash-lite';
 const hits = new Map();
@@ -16,6 +19,8 @@ const send = (res, code, body, type = 'application/json; charset=utf-8') => {
 http.createServer((req, res) => {
   if (req.method === 'GET' && (req.url === '/' || req.url === '/index.html'))
     return send(res, 200, fs.readFileSync(path.join(__dirname, 'index.html')), 'text/html; charset=utf-8');
+  if (req.method === 'GET' && /^\/movie(\.html)?\/?(\?.*)?$/.test(req.url))
+    return MOVIE ? send(res, 200, MOVIE, 'text/html; charset=utf-8') : send(res, 404, 'movie.html لە GitHub بار نەکراوە', 'text/plain; charset=utf-8');
   const page = req.method === 'GET' && req.url.split('?')[0].match(/^\/([\w-]+\.html)$/);
   if (page && fs.existsSync(path.join(__dirname, page[1])))
     return send(res, 200, fs.readFileSync(path.join(__dirname, page[1])), 'text/html; charset=utf-8');
