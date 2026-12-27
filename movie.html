@@ -22,11 +22,15 @@ video::-webkit-media-controls-fullscreen-button{display:none}
 label,button{display:block;width:100%;box-sizing:border-box;margin-top:10px;padding:10px;border-radius:14px;border:1px solid #fff2;background:#fff1;color:inherit;font:inherit;text-align:center}
 input{display:block;width:100%}
 a{color:#5eead4}
+#tabs{flex-wrap:wrap}#tabs button{width:auto;flex:1;white-space:nowrap}#tabs button.on{background:#6366f1}
+#films{margin-bottom:10px}[hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main>
 <h2>🎞 سینەمای Sarhang</h2>
+<div class="row" id="tabs"></div>
+<div id="films"></div>
 <div id="screen"><video id="v" controls playsinline controlslist="nofullscreen"></video><div id="sub" dir="rtl"></div></div>
 <div class="row"><button id="full">⛶ پڕ بە شاشە</button><button id="early">ژێرنووس زووتر</button><button id="late">ژێرنووس درەنگتر</button></div>
 <label>١. فیلمەکە (MP4 یان MOV)<input id="vf" type="file" accept="video/*"></label>
@@ -35,6 +39,7 @@ a{color:#5eead4}
 <button id="auto">🎙 ژێرنووسم نییە: لە دەنگی فیلمەکە دروستی بکە</button>
 <button id="save" hidden>⬇ پاشەکەوتکردنی ژێرنووسی کوردی</button>
 <p id="note" aria-live="polite">فیلمەکە لە مۆبایلەکەت دەمێنێتەوە، تەنها دەقی ژێرنووسەکە دەنێردرێت.</p>
+<button id="pub" hidden>➕ بیخەرە ناو کتێبخانەی فیلم</button>
 <a href="/">← گەڕانەوە بۆ چات</a>
 </main>
 <script>
@@ -50,7 +55,7 @@ const move=d=>{shift+=d;note(`جێگۆڕکێی ژێرنووس: ${shift.toFixed(1
 $('early').onclick=()=>move(-.5);$('late').onclick=()=>move(.5);
 const shut=document.createElement('button');shut.id='shut';shut.textContent='✕';$('screen').appendChild(shut);
 $('full').onclick=()=>$('screen').classList.add('big');shut.onclick=()=>$('screen').classList.remove('big');
-function showSubs(cues){list=cues.map(c=>{const [a,z]=c.time.split('-->');return {a:secs(a),z:secs(z),text:c.text}});out='WEBVTT\n\n'+cues.map(c=>c.time+'\n'+c.text).join('\n\n');
+function showSubs(cues){$('pub').hidden=!owner;list=cues.map(c=>{const [a,z]=c.time.split('-->');return {a:secs(a),z:secs(z),text:c.text}});out='WEBVTT\n\n'+cues.map(c=>c.time+'\n'+c.text).join('\n\n');
 }
 $('vf').onchange=()=>{const f=$('vf').files[0];if(f)$('v').src=URL.createObjectURL(f)};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -72,7 +77,7 @@ function wav(d){const b=new DataView(new ArrayBuffer(44+d.length*2)),w=(o,t)=>[.
 w(0,'RIFF');b.setUint32(4,36+d.length*2,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,16000,true);b.setUint32(28,32000,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,d.length*2,true);
 d.forEach((x,i)=>b.setInt16(44+i*2,Math.max(-1,Math.min(1,x))*32767,true));return new Blob([b],{type:'audio/wav'})}
 const b64=blob=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.readAsDataURL(blob)});
-const stamp=s=>new Date(Math.round(s*1000)).toISOString().slice(11,23);
+const stamp=s=>new Date(Math.max(0,Math.round(s*1000))).toISOString().slice(11,23);
 $('auto').onclick=async()=>{const f=$('vf').files[0];if(busy)return;if(!f){note('سەرەتا فیلمەکە هەڵبژێرە');return}
 if(f.size>500e6){note('ئەم ڤیدیۆیە زۆر گەورەیە (زیاتر لە 500MB). بەشێکی کورتتری تاقی بکەرەوە.');return}
 busy=true;note('دەنگی فیلمەکە دەردەهێنرێت…');
@@ -91,6 +96,25 @@ if(failed>1)break}
 note(failed>1?'سنووری بەخۆڕایی پڕ بوو یان هەڵەیەک ڕوویدا. ئەوەی دروست کرا دەردەکەوێت.':cues.length?'تەواو ✓ ئێستا فیلمەکە لێ بدە':'هیچ قسەیەک لە فیلمەکەدا نەبیسترا')}
 catch(e){note('دەنگی ئەم ڤیدیۆیە دەرنەهێنرا')}
 busy=false};
+// Library: film-*.json files in the owner's repository, so only the owner can add one
+const REPO='mahamadsarhang23-svg/sarhang-3d',CATS=['ئەکشن','کۆمیدی','دراما','منداڵان','دۆکیومێنتاری'];
+let library=[],cat=CATS[0],owner=false;
+try{owner=localStorage.getItem('owner')==='1'}catch(e){}
+function shelf(){$('tabs').innerHTML='';$('films').innerHTML='';
+for(const c of CATS){const b=document.createElement('button');b.textContent=c;b.className=c===cat?'on':'';b.onclick=()=>{cat=c;shelf()};$('tabs').appendChild(b)}
+const mine=library.filter(f=>f.cat===cat);if(!mine.length)$('films').textContent='هێشتا هیچ فیلمێک لەم بەشەدا نییە';
+for(const f of mine){const b=document.createElement('button');b.textContent='🎬 '+f.title;b.onclick=()=>{showSubs(f.cues);shift=0;
+if(/^https:\/\//.test(f.video||'')){$('v').src=f.video;note('فیلمەکە لێ بدە ▶')}else{$('v').removeAttribute('src');$('v').load();note('ژێرنووسەکە ئامادەیە. لە خانەی ١ ڤیدیۆی ئەم فیلمە لە مۆبایلەکەت هەڵبژێرە.')}
+$('screen').scrollIntoView({behavior:'smooth'})};$('films').appendChild(b)}}
+shelf();
+fetch(`https://api.github.com/repos/${REPO}/contents/`).then(r=>r.ok?r.json():[]).then(all=>Promise.all(all.filter(x=>/^film-.*\.json$/.test(x.name)).map(x=>fetch(x.download_url).then(r=>r.json()).catch(()=>null)))).then(l=>{library=l.filter(f=>f&&f.title&&Array.isArray(f.cues));shelf()}).catch(()=>{});
+$('pub').onclick=()=>{const title=prompt('ناوی فیلمەکە');if(!title)return;
+const n=prompt('ژمارەی بەشەکە:\n'+CATS.map((c,i)=>`${i+1}. ${c}`).join('\n'),'1');if(n===null)return;
+const video=prompt('لینکی ڤیدیۆکە (https) ئەگەر هەیە، ئەگەرنا بەتاڵی جێی بهێڵە','')||'';
+const film={title,cat:CATS[n-1]||CATS[0],video,cues:list.map(c=>({time:stamp(c.a+shift)+' --> '+stamp(c.z+shift),text:c.text}))};
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(film)],{type:'application/json'}));a.download=`film-${Date.now()}.json`;a.click();
+note('فایلەکە دابەزێنە، پاشان لە GitHub باری بکە.');
+const up=document.createElement('a');up.href=`https://github.com/${REPO}/upload/main`;up.textContent=' 👈 بارکردن لە GitHub';up.target='_blank';$('note').appendChild(up)};
 $('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],{type:'text/vtt'}));a.download='kurdi.vtt';a.click()};
 </script>
 </body>
