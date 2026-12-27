@@ -45,7 +45,7 @@ a{color:#5eead4}
 <a href="/">← گەڕانەوە بۆ چات</a>
 </main>
 <script>
-const $=id=>document.getElementById(id);let out='',busy=false;
+const $=id=>document.getElementById(id);let out='',busy=false,pending=false;
 const note=t=>$('note').textContent=t;
 function parse(text){return text.replace(/\r/g,'').split(/\n\n+/).map(b=>{const l=b.split('\n'),i=l.findIndex(x=>x.includes('-->'));if(i<0)return null;
 return {time:l[i].replace(/,/g,'.').trim(),text:l.slice(i+1).join(' ').replace(/<[^>]*>/g,'').trim()}}).filter(c=>c&&c.text)}
@@ -61,7 +61,10 @@ $('v').addEventListener('webkitbeginfullscreen',()=>setTimeout(()=>{try{$('v').w
 $('full').onclick=()=>$('screen').classList.add('big');shut.onclick=()=>$('screen').classList.remove('big');
 function showSubs(cues){$('pub').hidden=!owner;list=cues.map(c=>{const [a,z]=c.time.split('-->');return {a:secs(a),z:secs(z),text:c.text}});if(typeof current!=='undefined'&&current&&$('v').src.startsWith('blob:'))keep();out='WEBVTT\n\n'+cues.map(c=>c.time+'\n'+c.text).join('\n\n');
 }
-$('vf').onchange=()=>{const f=$('vf').files[0];if(!f||busy)return;current=f;list=[];shift=0;$('v').src=URL.createObjectURL(f);keep()};
+$('vf').onchange=async()=>{const f=$('vf').files[0];if(!f||busy)return;current=f;
+// Keep subtitles that are waiting for this video, or ones saved for it before
+if(!pending){list=[];shift=0;$('sub').textContent='';try{const old=await run('readonly',s=>s.get(f.name));if(old){list=old.cues;shift=old.shift||0}}catch(e){}}
+pending=false;$('v').src=URL.createObjectURL(f);keep();note(list.length?`ژێرنووسی ئەم فیلمە ئامادەیە (${list.length} دێڕ) ✓`:'ئەم فیلمە هێشتا ژێرنووسی نییە')};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 $('go').onclick=async()=>{const f=$('sf').files[0];if(busy)return;if(!f){note('سەرەتا فایلی ژێرنووس هەڵبژێرە');return}
 const cues=parse(await f.text());if(!cues.length){note('هیچ ژێرنووسێک لەم فایلەدا نەدۆزرایەوە');return}
@@ -107,7 +110,7 @@ try{owner=localStorage.getItem('owner')==='1'}catch(e){}
 function shelf(){$('tabs').innerHTML='';$('films').innerHTML='';
 for(const c of CATS){const b=document.createElement('button');b.textContent=c;b.className=c===cat?'on':'';b.onclick=()=>{cat=c;shelf()};$('tabs').appendChild(b)}
 const mine=library.filter(f=>f.cat===cat);if(!mine.length)$('films').textContent='هێشتا هیچ فیلمێک لەم بەشەدا نییە';
-for(const f of mine){const b=document.createElement('button');b.textContent='🎬 '+f.title;b.onclick=()=>{current=null;showSubs(f.cues);shift=0;
+for(const f of mine){const b=document.createElement('button');b.textContent='🎬 '+f.title;b.onclick=()=>{current=null;showSubs(f.cues);pending=!/^https:\/\//.test(f.video||'');shift=0;
 if(/^https:\/\//.test(f.video||'')){$('v').src=f.video;note('فیلمەکە لێ بدە ▶')}else{$('v').removeAttribute('src');$('v').load();note('ژێرنووسەکە ئامادەیە. لە خانەی ١ ڤیدیۆی ئەم فیلمە لە مۆبایلەکەت هەڵبژێرە.')}
 $('screen').scrollIntoView({behavior:'smooth'})};$('films').appendChild(b)}}
 shelf();
