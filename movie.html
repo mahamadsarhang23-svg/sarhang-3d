@@ -4,12 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>سینەمای Sarhang</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@700&display=swap">
 <style>
 :root{color-scheme:dark}
 body{margin:0;background:#111318;color:#f1f2f6;font:500 16px/1.9 Vazirmatn,sans-serif;padding:max(12px,env(safe-area-inset-top)) 12px}
 main{max-width:720px;margin:auto}
 video{width:100%;background:#000;border-radius:14px;min-height:200px}
-video::cue{font-size:1.1em;background:#000a}
+#screen{position:relative}
+video::-webkit-media-controls-fullscreen-button{display:none}
+#screen video{display:block}
+#sub{position:absolute;left:4%;right:4%;bottom:52px;text-align:center;pointer-events:none;color:#fff;font:700 clamp(17px,4.6vw,30px)/1.6 Vazirmatn,sans-serif;letter-spacing:0;text-shadow:0 0 3px #000,0 0 3px #000,1px 1px 2px #000,-1px -1px 2px #000}
+#screen.big{position:fixed;inset:0;z-index:9;background:#000;display:flex;align-items:center}
+#screen.big video{width:100%;height:100%;border-radius:0}
+#shut{position:absolute;top:max(10px,env(safe-area-inset-top));right:10px;width:auto;display:none}
+#screen.big #shut{display:block}
+.row{display:flex;gap:6px}.row button{font-size:.85rem;padding:8px 4px}
 label,button{display:block;width:100%;box-sizing:border-box;margin-top:10px;padding:10px;border-radius:14px;border:1px solid #fff2;background:#fff1;color:inherit;font:inherit;text-align:center}
 input{display:block;width:100%}
 a{color:#5eead4}
@@ -18,7 +27,8 @@ a{color:#5eead4}
 <body>
 <main>
 <h2>🎞 سینەمای Sarhang</h2>
-<video id="v" controls playsinline></video>
+<div id="screen"><video id="v" controls playsinline controlslist="nofullscreen"></video><div id="sub" dir="rtl"></div></div>
+<div class="row"><button id="full">⛶ پڕ بە شاشە</button><button id="early">ژێرنووس زووتر</button><button id="late">ژێرنووس درەنگتر</button></div>
 <label>١. فیلمەکە (MP4 یان MOV)<input id="vf" type="file" accept="video/*"></label>
 <label>٢. ژێرنووسی ئینگلیزی (SRT یان VTT)<input id="sf" type="file" accept=".srt,.vtt,text/plain"></label>
 <button id="go">٣. وەریبگێڕە بۆ کوردی</button>
@@ -32,9 +42,16 @@ const $=id=>document.getElementById(id);let out='',busy=false;
 const note=t=>$('note').textContent=t;
 function parse(text){return text.replace(/\r/g,'').split(/\n\n+/).map(b=>{const l=b.split('\n'),i=l.findIndex(x=>x.includes('-->'));if(i<0)return null;
 return {time:l[i].replace(/,/g,'.').trim(),text:l.slice(i+1).join(' ').replace(/<[^>]*>/g,'').trim()}}).filter(c=>c&&c.text)}
-function showSubs(cues){out='WEBVTT\n\n'+cues.map(c=>c.time+'\n'+c.text).join('\n\n');
-$('v').querySelector('track')?.remove();const t=document.createElement('track');t.kind='subtitles';t.label='کوردی';t.srclang='ckb';t.default=true;
-t.src=URL.createObjectURL(new Blob([out],{type:'text/vtt'}));$('v').appendChild(t);t.track.mode='showing'}
+let list=[],shift=0;
+const secs=t=>t.trim().split(' ')[0].split(':').reduce((a,x)=>a*60+parseFloat(x),0);
+function draw(){const t=$('v').currentTime-shift,c=list.find(x=>t>=x.a&&t<x.z);const text=c?c.text:'';if($('sub').textContent!==text)$('sub').textContent=text}
+(function tick(){draw();requestAnimationFrame(tick)})();
+const move=d=>{shift+=d;note(`جێگۆڕکێی ژێرنووس: ${shift.toFixed(1)} چرکە`)};
+$('early').onclick=()=>move(-.5);$('late').onclick=()=>move(.5);
+const shut=document.createElement('button');shut.id='shut';shut.textContent='✕';$('screen').appendChild(shut);
+$('full').onclick=()=>$('screen').classList.add('big');shut.onclick=()=>$('screen').classList.remove('big');
+function showSubs(cues){list=cues.map(c=>{const [a,z]=c.time.split('-->');return {a:secs(a),z:secs(z),text:c.text}});out='WEBVTT\n\n'+cues.map(c=>c.time+'\n'+c.text).join('\n\n');
+}
 $('vf').onchange=()=>{const f=$('vf').files[0];if(f)$('v').src=URL.createObjectURL(f)};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 $('go').onclick=async()=>{const f=$('sf').files[0];if(busy)return;if(!f){note('سەرەتا فایلی ژێرنووس هەڵبژێرە');return}
@@ -60,14 +77,14 @@ $('auto').onclick=async()=>{const f=$('vf').files[0];if(busy)return;if(!f){note(
 if(f.size>500e6){note('ئەم ڤیدیۆیە زۆر گەورەیە (زیاتر لە 500MB). بەشێکی کورتتری تاقی بکەرەوە.');return}
 busy=true;note('دەنگی فیلمەکە دەردەهێنرێت…');
 try{const O=window.OfflineAudioContext||window.webkitOfflineAudioContext;
-const buf=await new O(1,1,16000).decodeAudioData(await f.arrayBuffer()),data=buf.getChannelData(0),step=30*buf.sampleRate,cues=[];
+const buf=await new O(1,1,16000).decodeAudioData(await f.arrayBuffer()),data=buf.getChannelData(0),step=20*buf.sampleRate,cues=[];
 let failed=0;
 for(let i=0;i<data.length;i+=step){const from=i/buf.sampleRate;note(`گوێ دەگرم… ${Math.round(100*i/data.length)}%`);
 let part=data.subarray(i,i+step);
 if(buf.sampleRate!==16000){const r=buf.sampleRate/16000,o=new Float32Array(Math.floor(part.length/r));for(let n=0;n<o.length;n++)o[n]=part[Math.floor(n*r)];part=o}
 const hear=await b64(wav(part));
 for(let t=0;t<3;t++){try{const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({hear})});if(!r.ok)throw r.status;
-for(const c of (await r.json()).cues){const a=Math.max(0,+c.start),z=Math.min(30,+c.end);if(c.text&&z>a)cues.push({time:stamp(from+a)+' --> '+stamp(from+z),text:String(c.text).replace(/\n+/g,' ')})}
+for(const c of (await r.json()).cues){const a=Math.max(0,+c.start),z=Math.min(20,+c.end);if(c.text&&z>a)cues.push({time:stamp(from+a)+' --> '+stamp(from+z),text:String(c.text).replace(/\n+/g,' ')})}
 failed=0;break}catch(e){if(t===2)failed++;else await sleep(e===429?30000:3000)}}
 if(cues.length){showSubs(cues);$('save').hidden=false}
 if(failed>1)break}
