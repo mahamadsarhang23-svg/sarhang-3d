@@ -56,6 +56,8 @@ function draw(){const t=$('v').currentTime-shift,c=list.find(x=>t>=x.a&&t<x.z);c
 const move=d=>{shift+=d;keep();note(`جێگۆڕکێی ژێرنووس: ${shift.toFixed(1)} چرکە`)};
 $('early').onclick=()=>move(-.5);$('late').onclick=()=>move(.5);
 const shut=document.createElement('button');shut.id='shut';shut.textContent='✕';$('screen').appendChild(shut);
+// The iPhone's own fullscreen hides the subtitles, so switch to ours
+$('v').addEventListener('webkitbeginfullscreen',()=>setTimeout(()=>{try{$('v').webkitExitFullscreen()}catch(e){}$('screen').classList.add('big');$('v').play().catch(()=>{})},300));
 $('full').onclick=()=>$('screen').classList.add('big');shut.onclick=()=>$('screen').classList.remove('big');
 function showSubs(cues){$('pub').hidden=!owner;list=cues.map(c=>{const [a,z]=c.time.split('-->');return {a:secs(a),z:secs(z),text:c.text}});if(typeof current!=='undefined'&&current&&$('v').src.startsWith('blob:'))keep();out='WEBVTT\n\n'+cues.map(c=>c.time+'\n'+c.text).join('\n\n');
 }
@@ -74,7 +76,7 @@ part.forEach((c,n)=>c.text=String(lines[n]).replace(/\n+/g,' '));done+=part.leng
 catch(e){if(tries<2){note('کەمێک چاوەڕێ دەکەم…');await sleep(e===429?30000:3000)}}}
 showSubs(cues);if(done<i+part.length)break}
 busy=false;$('save').hidden=!done;
-note(done===cues.length?'تەواو ✓ ئێستا فیلمەکە لێ بدە':`${done} لە ${cues.length} وەرگێڕدرا. ئەوی تر بە ئینگلیزی ماوە، دواتر دووبارە هەوڵ بدە.`)};
+note(done===cues.length?`تەواو ✓ ${list.length} دێڕ دروست کرا، یەکەمیان لە خولەکی ${Math.floor(list[0]?.a/60)}:${String(Math.floor(list[0]?.a%60)).padStart(2,'0')} دەست پێ دەکات`:`${done} لە ${cues.length} وەرگێڕدرا. ئەوی تر بە ئینگلیزی ماوە، دواتر دووبارە هەوڵ بدە.`)};
 function wav(d){const b=new DataView(new ArrayBuffer(44+d.length*2)),w=(o,t)=>[...t].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));
 w(0,'RIFF');b.setUint32(4,36+d.length*2,true);w(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,16000,true);b.setUint32(28,32000,true);b.setUint16(32,2,true);b.setUint16(34,16,true);w(36,'data');b.setUint32(40,d.length*2,true);
 d.forEach((x,i)=>b.setInt16(44+i*2,Math.max(-1,Math.min(1,x))*32767,true));return new Blob([b],{type:'audio/wav'})}
@@ -95,7 +97,7 @@ for(const c of (await r.json()).cues){const a=Math.max(0,+c.start),z=Math.min(20
 failed=0;break}catch(e){if(t===2)failed++;else await sleep(e===429?30000:3000)}}
 if(cues.length){showSubs(cues);$('save').hidden=false}
 if(failed>1)break}
-note(failed>1?'سنووری بەخۆڕایی پڕ بوو یان هەڵەیەک ڕوویدا. ئەوەی دروست کرا دەردەکەوێت.':cues.length?'تەواو ✓ ئێستا فیلمەکە لێ بدە':'هیچ قسەیەک لە فیلمەکەدا نەبیسترا')}
+note(failed>1?'سنووری بەخۆڕایی پڕ بوو یان هەڵەیەک ڕوویدا. ئەوەی دروست کرا دەردەکەوێت.':cues.length?`تەواو ✓ ${cues.length} دێڕ دروست کرا، یەکەمیان لە ${cues[0].time.slice(3,8)} دەست پێ دەکات`:'هیچ قسەیەک لە فیلمەکەدا نەبیسترا')}
 catch(e){note('دەنگی ئەم ڤیدیۆیە دەرنەهێنرا')}
 busy=false};
 // Library: film-*.json files in the owner's repository, so only the owner can add one
