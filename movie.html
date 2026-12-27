@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ckb" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>سینەمای Sarhang</title>
+<style>
+:root{color-scheme:dark}
+body{margin:0;background:#111318;color:#f1f2f6;font:500 16px/1.9 Vazirmatn,sans-serif;padding:max(12px,env(safe-area-inset-top)) 12px}
+main{max-width:720px;margin:auto}
+video{width:100%;background:#000;border-radius:14px;min-height:200px}
+video::cue{font-size:1.1em;background:#000a}
+label,button{display:block;width:100%;box-sizing:border-box;margin-top:10px;padding:10px;border-radius:14px;border:1px solid #fff2;background:#fff1;color:inherit;font:inherit;text-align:center}
+input{display:block;width:100%}
+a{color:#5eead4}
+</style>
+</head>
+<body>
+<main>
+<h2>🎞 سینەمای Sarhang</h2>
+<video id="v" controls playsinline></video>
+<label>١. فیلمەکە (MP4 یان MOV)<input id="vf" type="file" accept="video/*"></label>
+<label>٢. ژێرنووسی ئینگلیزی (SRT یان VTT)<input id="sf" type="file" accept=".srt,.vtt,text/plain"></label>
+<button id="go">٣. وەریبگێڕە بۆ کوردی</button>
+<button id="save" hidden>⬇ پاشەکەوتکردنی ژێرنووسی کوردی</button>
+<p id="note" aria-live="polite">فیلمەکە لە مۆبایلەکەت دەمێنێتەوە، تەنها دەقی ژێرنووسەکە دەنێردرێت.</p>
+<a href="/">← گەڕانەوە بۆ چات</a>
+</main>
+<script>
+const $=id=>document.getElementById(id);let out='',busy=false;
+const note=t=>$('note').textContent=t;
+function parse(text){return text.replace(/\r/g,'').split(/\n\n+/).map(b=>{const l=b.split('\n'),i=l.findIndex(x=>x.includes('-->'));if(i<0)return null;
+return {time:l[i].replace(/,/g,'.').trim(),text:l.slice(i+1).join(' ').replace(/<[^>]*>/g,'').trim()}}).filter(c=>c&&c.text)}
+function showSubs(cues){out='WEBVTT\n\n'+cues.map(c=>c.time+'\n'+c.text).join('\n\n');
+$('v').querySelector('track')?.remove();const t=document.createElement('track');t.kind='subtitles';t.label='کوردی';t.srclang='ckb';t.default=true;
+t.src=URL.createObjectURL(new Blob([out],{type:'text/vtt'}));$('v').appendChild(t);t.track.mode='showing'}
+$('vf').onchange=()=>{const f=$('vf').files[0];if(f)$('v').src=URL.createObjectURL(f)};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+$('go').onclick=async()=>{const f=$('sf').files[0];if(busy)return;if(!f){note('سەرەتا فایلی ژێرنووس هەڵبژێرە');return}
+const cues=parse(await f.text());if(!cues.length){note('هیچ ژێرنووسێک لەم فایلەدا نەدۆزرایەوە');return}
+// An already Kurdish file is shown as it is
+if(cues.filter(c=>/[ڕڵۆێ]/.test(c.text)).length>cues.length/3){showSubs(cues);note('ژێرنووسەکە کوردییە، پیشان درا ✓');return}
+busy=true;let done=0;
+for(let i=0;i<cues.length;i+=80){const part=cues.slice(i,i+80);note(`وەردەگێڕدرێت… ${i} لە ${cues.length}`);
+for(let tries=0;tries<3;tries++){try{
+const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({translate:part.map(c=>c.text)})});
+if(!r.ok)throw r.status;const {lines}=await r.json();if(lines.length!==part.length)throw 0;
+part.forEach((c,n)=>c.text=String(lines[n]).replace(/\n+/g,' '));done+=part.length;break}
+catch(e){if(tries<2){note('کەمێک چاوەڕێ دەکەم…');await sleep(e===429?30000:3000)}}}
+showSubs(cues);if(done<i+part.length)break}
+busy=false;$('save').hidden=!done;
+note(done===cues.length?'تەواو ✓ ئێستا فیلمەکە لێ بدە':`${done} لە ${cues.length} وەرگێڕدرا. ئەوی تر بە ئینگلیزی ماوە، دواتر دووبارە هەوڵ بدە.`)};
+$('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],{type:'text/vtt'}));a.download='kurdi.vtt';a.click()};
+</script>
+</body>
+</html>

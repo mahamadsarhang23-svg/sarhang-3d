@@ -57,6 +57,7 @@ select{font:inherit;width:100%;color:var(--ink);background:var(--card);border:1p
 #chats button:first-child.now{background:var(--card)}
 #cfg[hidden]{display:none}
 #chats small{display:block;opacity:.6;margin:10px 4px 4px}
+#films{color:var(--ink);text-decoration:none;text-align:center;border:1px solid var(--line);border-radius:14px;padding:8px}
 #video{color:var(--ink);text-decoration:none;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px}
 #video[hidden]{display:none}
 header button{width:44px;height:44px;padding:0;border-radius:50%;border:0;background:var(--card);font-size:20px}
@@ -126,7 +127,7 @@ body,input,textarea,button{font-weight:500}
 <div id="phone" hidden><b id="who"></b><div id="orb"></div><span id="state" aria-live="polite"></span><button id="end">کۆتایی پەیوەندی</button></div>
 <div id="game" hidden><button id="shut">✕ داخستن</button><iframe id="frame" sandbox="allow-scripts" title="یاری"></iframe></div>
 <dialog id="side"><div id="panel"><div class="top"><b>Sarhang</b><button id="shutside" aria-label="داخستن">✕</button></div>
-<div id="chats"></div><a id="video" href="https://labs.google/flow" target="_blank" rel="noopener">🎬 ڤیدیۆی AI</a><div class="top"><button id="cfg" hidden>⚙ ڕێکخستن</button><span></span><button id="fresh" class="send">＋ چاتی نوێ</button></div></div></dialog>
+<div id="chats"></div><a id="video" href="https://labs.google/flow" target="_blank" rel="noopener">🎬 ڤیدیۆی AI</a><a id="films" href="/movie.html">🎞 فیلم بە ژێرنووسی کوردی</a><div class="top"><button id="cfg" hidden>⚙ ڕێکخستن</button><span></span><button id="fresh" class="send">＋ چاتی نوێ</button></div></div></dialog>
 <div id="mark" hidden><div class="bar"><button type="button" id="drop" aria-label="لابردن">✕</button><button type="button" id="undo" aria-label="گەڕاندنەوە">↶</button></div>
 <div id="wrap"><canvas id="pad"></canvas></div>
 <div class="bar"><button type="button" data-tool="pen" class="on">✏️ قەڵەم</button><button type="button" data-tool="high">🖍 ماڕکەر</button><button type="button" data-tool="text">🔤 نووسین</button><input type="color" id="ink" value="#e5383b" aria-label="ڕەنگ"></div>
