@@ -114,6 +114,14 @@ body,input,textarea,button{font-weight:500}
 .bar button.on{background:#6366f1;border-color:#6366f1}
 .bar button.send{background:linear-gradient(135deg,#14b8a6,#6366f1);color:#fff;border:0}
 #ink{width:44px;height:44px;border:0;background:none;padding:0}
+#arcade{position:fixed;inset:0;z-index:6;background:#111318;overflow:auto;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;align-items:stretch}
+#arcade[hidden]{display:none}
+#score{text-align:center;margin:0}
+#stage{display:flex;flex-direction:column;align-items:center;gap:12px}
+#stage canvas{width:min(100%,340px);touch-action:none;border-radius:14px;background:#0b0d12}
+#stage .bar button{width:64px;height:52px}
+.grid{display:grid;gap:8px;width:min(100%,340px)}.grid button{aspect-ratio:1;font-size:2rem;padding:0}
+.grid.three{grid-template-columns:repeat(3,1fr)}.grid.four{grid-template-columns:repeat(4,1fr)}
 </style>
 </head>
 <body>
@@ -127,11 +135,14 @@ body,input,textarea,button{font-weight:500}
 <div id="phone" hidden><b id="who"></b><div id="orb"></div><span id="state" aria-live="polite"></span><button id="end">کۆتایی پەیوەندی</button></div>
 <div id="game" hidden><button id="shut">✕ داخستن</button><iframe id="frame" sandbox="allow-scripts" title="یاری"></iframe></div>
 <dialog id="side"><div id="panel"><div class="top"><b>Sarhang</b><button id="shutside" aria-label="داخستن">✕</button></div>
-<div id="chats"></div><a id="video" href="https://labs.google/flow" target="_blank" rel="noopener">🎬 ڤیدیۆی AI</a><a id="films" href="/movie.html">🎞 فیلم بە ژێرنووسی کوردی</a><div class="top"><button id="cfg" hidden>⚙ ڕێکخستن</button><span></span><button id="fresh" class="send">＋ چاتی نوێ</button></div></div></dialog>
+<div id="chats"></div><button type="button" id="play">🎮 یاری</button><a id="video" href="https://labs.google/flow" target="_blank" rel="noopener">🎬 ڤیدیۆی AI</a><a id="films" href="/movie.html">🎞 فیلم بە ژێرنووسی کوردی</a><div class="top"><button id="cfg" hidden>⚙ ڕێکخستن</button><span></span><button id="fresh" class="send">＋ چاتی نوێ</button></div></div></dialog>
 <div id="mark" hidden><div class="bar"><button type="button" id="drop" aria-label="لابردن">✕</button><button type="button" id="undo" aria-label="گەڕاندنەوە">↶</button></div>
 <div id="wrap"><canvas id="pad"></canvas></div>
 <div class="bar"><button type="button" data-tool="pen" class="on">✏️ قەڵەم</button><button type="button" data-tool="high">🖍 ماڕکەر</button><button type="button" data-tool="text">🔤 نووسین</button><input type="color" id="ink" value="#e5383b" aria-label="ڕەنگ"></div>
 <div class="bar"><button type="button" id="show" class="send">✓ نیشانم دا</button><button type="button" id="keep">بیخەرە سەر وێنەکە</button></div></div>
+<div id="arcade" hidden><div class="bar"><b>🎮 یاری</b><button type="button" id="leave">✕</button></div>
+<div class="bar"><button type="button" data-g="snake">🐍 مار</button><button type="button" data-g="xo">❌ ئێکس ئۆ</button><button type="button" data-g="pairs">🧠 جووتەکان</button></div>
+<p id="score" aria-live="polite"></p><div id="stage"></div></div>
 <dialog id="set"><form method="dialog" style="display:block">
 <label>ناو <input id="name" maxlength="30"></label>
 <label>کەسایەتی <input id="style"></label>
@@ -359,6 +370,37 @@ const {audio}=await post({tts:text.slice(0,1500)});
 if(id===call)await play(audio);
 }catch(e){if(id!==call)break;say(e===429?'سنووری بەکارهێنان پڕ بووە':'هەڵەیەک ڕوویدا');await new Promise(r=>setTimeout(r,2500));hang()}}};
 $('end').onclick=hang;
+// Built-in games
+let loopId=0;
+const tell=t=>$('score').textContent=t,el=(tag,text)=>{const e=document.createElement(tag);if(tag==='button')e.type='button';if(text)e.textContent=text;return e};
+const games={
+snake(st){const c=el('canvas');c.width=c.height=340;const x=c.getContext('2d');let body=[[8,8]],dir=[1,0],next=dir,food=[12,8],n=0,sx,sy;
+const turn=(a,b)=>{if(a!==-dir[0]||b!==-dir[1])next=[a,b]};
+c.onpointerdown=e=>{sx=e.clientX;sy=e.clientY};c.onpointerup=e=>{const a=e.clientX-sx,b=e.clientY-sy;if(Math.max(Math.abs(a),Math.abs(b))>15)Math.abs(a)>Math.abs(b)?turn(Math.sign(a),0):turn(0,Math.sign(b))};
+const pad=el('div');pad.className='bar';pad.dir='ltr';for(const [t,a,b] of [['◀',-1,0],['▲',0,-1],['▼',0,1],['▶',1,0]]){const k=el('button',t);k.onclick=()=>turn(a,b);pad.appendChild(k)}
+st.append(c,pad);tell('خاڵ: 0');
+loopId=setInterval(()=>{dir=next;const h=[body[0][0]+dir[0],body[0][1]+dir[1]];
+if(h[0]<0||h[1]<0||h[0]>16||h[1]>16||body.some(p=>p[0]===h[0]&&p[1]===h[1])){clearInterval(loopId);tell(`دۆڕایت! خاڵ: ${n}. بۆ دووبارە «مار» دابگرە`);return}
+body.unshift(h);if(h[0]===food[0]&&h[1]===food[1]){tell(`خاڵ: ${++n}`);do food=[Math.random()*17|0,Math.random()*17|0];while(body.some(p=>p[0]===food[0]&&p[1]===food[1]))}else body.pop();
+x.fillStyle='#0b0d12';x.fillRect(0,0,340,340);x.fillStyle='#ef4444';x.fillRect(food[0]*20+2,food[1]*20+2,16,16);x.fillStyle='#14b8a6';for(const p of body)x.fillRect(p[0]*20+1,p[1]*20+1,18,18)},170)},
+xo(st){const g=el('div');g.className='grid three';const b=Array(9).fill(''),cells=[];let over=false;
+const lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const won=m=>lines.some(l=>l.every(i=>b[i]===m)),put=(i,m)=>{b[i]=m;cells[i].textContent=m==='X'?'❌':'⭕'};
+const end=()=>{if(won('X'))tell('بردتەوە! 🎉');else if(won('O'))tell('کۆمپیوتەر بردییەوە');else if(b.every(Boolean))tell('یەکسان بوون');else return false;return over=true};
+for(let i=0;i<9;i++){const k=el('button');cells.push(k);k.onclick=()=>{if(over||b[i])return;put(i,'X');if(end())return;
+const free=b.map((v,n)=>v?-1:n).filter(n=>n>=0),win=m=>free.find(n=>{b[n]=m;const w=won(m);b[n]='';return w});
+put(win('O')??win('X')??(free.includes(4)?4:free[Math.random()*free.length|0]),'O');end()};g.appendChild(k)}
+st.appendChild(g);tell('تۆ ❌ ـیت')},
+pairs(st){const g=el('div');g.className='grid four';let open=[],left=8,tries=0;
+const set='🍎🍌🍇🍉⚽🚗🌙⭐';const cards=[...set,...set].sort(()=>Math.random()-.5);
+for(const v of cards){const k=el('button','❔');k.onclick=()=>{if(open.length===2||k.textContent!=='❔')return;k.textContent=v;open.push(k);
+if(open.length<2)return;tries++;if(open[0].textContent===open[1].textContent){open=[];left--}else setTimeout(()=>{open.forEach(o=>o.textContent='❔');open=[]},700);
+tell(left?`هەوڵ: ${tries}`:`تەواو بوو لە ${tries} هەوڵدا 🎉`)};g.appendChild(k)}
+st.appendChild(g);tell('دوو وێنەی وەک یەک بدۆزەرەوە')}};
+function start(name){clearInterval(loopId);$('stage').textContent='';games[name]($('stage'))}
+for(const b of document.querySelectorAll('[data-g]'))b.onclick=()=>start(b.dataset.g);
+$('play').onclick=()=>{$('side').close();$('arcade').hidden=false;start('snake')};
+$('leave').onclick=()=>{clearInterval(loopId);$('arcade').hidden=true};
 $('orb').appendChild(orbCanvas(220));
 $('shut').onclick=()=>{$('game').hidden=true;$('frame').srcdoc=''};
 $('f').onsubmit=e=>{e.preventDefault();send()};
