@@ -47,6 +47,8 @@ a{color:#5eead4}
 <label>١. فیلمەکە (MP4 یان MOV)<input id="vf" type="file" accept="video/*"></label>
 <label>٢. ژێرنووسی ئینگلیزی (SRT یان VTT)<input id="sf" type="file" accept=".srt,.vtt,text/plain"></label>
 <button id="go">٣. وەریبگێڕە بۆ کوردی</button>
+<label>یان لینکی ڕاستەوخۆی ڤیدیۆ (mp4)<input id="url" type="url" dir="ltr" placeholder="https://…/film.mp4" style="padding:8px;border-radius:10px;font:inherit"></label>
+<button id="open">🔗 لینکەکە بکەرەوە</button>
 <button id="auto">🎙 ژێرنووسم نییە: لە دەنگی فیلمەکە دروستی بکە</button>
 <button id="save" hidden>⬇ پاشەکەوتکردنی ژێرنووسی کوردی</button>
 <p id="note" aria-live="polite">فیلمەکە لە مۆبایلەکەت دەمێنێتەوە، تەنها دەقی ژێرنووسەکە دەنێردرێت.</p>
@@ -55,7 +57,7 @@ a{color:#5eead4}
 <a href="/">← گەڕانەوە بۆ چات</a>
 </main>
 <script>
-const $=id=>document.getElementById(id);let out='',busy=false,pending=false;
+const $=id=>document.getElementById(id);let out='',busy=false,pending=false,link='';
 const note=t=>$('note').textContent=t;
 function parse(text){return text.replace(/\r/g,'').split(/\n\n+/).map(b=>{const l=b.split('\n'),i=l.findIndex(x=>x.includes('-->'));if(i<0)return null;
 return {time:l[i].replace(/,/g,'.').trim(),text:l.slice(i+1).join(' ').replace(/<[^>]*>/g,'').trim()}}).filter(c=>c&&c.text)}
@@ -78,7 +80,7 @@ b.onclick=()=>{$('v').currentTime=Math.max(0,c.a+shift)+.05;$('v').play().catch(
 $('full').onclick=()=>$('screen').classList.add('big');shut.onclick=()=>$('screen').classList.remove('big');
 function showSubs(cues){$('pub').hidden=!owner;list=cues.map(c=>{const [a,z]=c.time.split('-->');return {a:secs(a),z:secs(z),text:c.text}});lines();if(typeof current!=='undefined'&&current&&$('v').src.startsWith('blob:'))keep();out='WEBVTT\n\n'+cues.map(c=>c.time+'\n'+c.text).join('\n\n');
 }
-$('vf').onchange=async()=>{const f=$('vf').files[0];if(!f||busy)return;current=f;
+$('vf').onchange=async()=>{const f=$('vf').files[0];if(!f||busy)return;current=f;link='';
 // Keep subtitles that are waiting for this video, or ones saved for it before
 if(!pending){list=[];shift=0;$('sub').textContent='';try{const old=await run('readonly',s=>s.get(f.name));if(old){list=old.cues;shift=old.shift||0}}catch(e){}}
 pending=false;lines();$('v').src=URL.createObjectURL(f);keep();note(list.length?`ژێرنووسی ئەم فیلمە ئامادەیە (${list.length} دێڕ) ✓`:'ئەم فیلمە هێشتا ژێرنووسی نییە')};
@@ -102,7 +104,14 @@ w(0,'RIFF');b.setUint32(4,36+d.length*2,true);w(8,'WAVEfmt ');b.setUint32(16,16,
 d.forEach((x,i)=>b.setInt16(44+i*2,Math.max(-1,Math.min(1,x))*32767,true));return new Blob([b],{type:'audio/wav'})}
 const b64=blob=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.readAsDataURL(blob)});
 const stamp=s=>new Date(Math.max(0,Math.round(s*1000))).toISOString().slice(11,23);
-$('auto').onclick=async()=>{const f=$('vf').files[0];if(busy)return;if(!f){note('سەرەتا فیلمەکە هەڵبژێرە');return}
+$('open').onclick=()=>{const u=$('url').value.trim();if(busy)return;if(!/^https:\/\//.test(u)){note('لینکەکە دەبێت بە https دەست پێ بکات');return}
+link=u;current=null;if(!pending){list=[];shift=0;$('sub').textContent='';lines()}pending=false;$('v').src=u;note('لینکەکە کرایەوە. ▶ دابگرە.')};
+$('v').onerror=()=>{if(link&&$('v').src===link)note('ئەم لینکە فایلی ڤیدیۆ نییە یان ناکرێتەوە')};
+$('auto').onclick=async()=>{let f=current||$('vf').files[0];if(busy)return;
+if(link&&$('v').src===link){busy=true;note('ڤیدیۆکە لە لینکەکە دادەبەزێنرێت…');
+try{const r=await fetch(link);if(!r.ok||+r.headers.get('content-length')>500e6)throw 0;f=await r.blob()}catch(e){note('ئەم سایتە ڕێگە نادات دەنگەکەی وەربگیرێت، یان زۆر گەورەیە. ڤیدیۆکە دابەزێنە و لە خانەی ١ هەڵیبژێرە.');busy=false;return}
+busy=false}
+if(!f){note('سەرەتا فیلمەکە هەڵبژێرە');return}
 if(f.size>500e6){note('ئەم ڤیدیۆیە زۆر گەورەیە (زیاتر لە 500MB). بەشێکی کورتتری تاقی بکەرەوە.');return}
 busy=true;note('دەنگی فیلمەکە دەردەهێنرێت…');
 try{const O=window.OfflineAudioContext||window.webkitOfflineAudioContext;
@@ -134,7 +143,7 @@ shelf();
 fetch(`https://api.github.com/repos/${REPO}/contents/`).then(r=>r.ok?r.json():[]).then(all=>Promise.all(all.filter(x=>/^film-.*\.json$/.test(x.name)).map(x=>fetch(x.download_url).then(r=>r.json()).catch(()=>null)))).then(l=>{library=l.filter(f=>f&&f.title&&Array.isArray(f.cues));shelf()}).catch(()=>{});
 $('pub').onclick=()=>{const title=prompt('ناوی فیلمەکە');if(!title)return;
 const n=prompt('ژمارەی بەشەکە:\n'+CATS.map((c,i)=>`${i+1}. ${c}`).join('\n'),'1');if(n===null)return;
-const video=prompt('لینکی ڤیدیۆکە (https) ئەگەر هەیە، ئەگەرنا بەتاڵی جێی بهێڵە','')||'';
+const video=prompt('لینکی ڤیدیۆکە (https) ئەگەر هەیە، ئەگەرنا بەتاڵی جێی بهێڵە',link)||'';
 const film={title,cat:CATS[n-1]||CATS[0],video,cues:list.map(c=>({time:stamp(c.a+shift)+' --> '+stamp(c.z+shift),text:c.text}))};
 const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(film)],{type:'application/json'}));a.download=`film-${Date.now()}.json`;a.click();
 note('فایلەکە دابەزێنە، پاشان لە GitHub باری بکە.');
@@ -148,7 +157,7 @@ try{await run('readwrite',s=>s.put({name:f.name,file:f,cues:list,shift}));myFilm
 async function myFilms(){try{const all=await run('readonly',s=>s.getAll());$('mine').textContent=all.length?'':'هێشتا هیچ فیلمێکت پاشەکەوت نەکردووە';
 for(const f of all){const row=document.createElement('div');row.className='row';const go=document.createElement('button'),del=document.createElement('button');
 go.textContent='▶ '+f.name+(f.cues.length?' (ژێرنووسی هەیە)':'');del.textContent='✕';del.style.width='56px';
-go.onclick=()=>{if(busy)return;current=f.file;list=f.cues;shift=f.shift||0;lines();$('v').src=URL.createObjectURL(f.file);$('save').hidden=true;$('pub').hidden=!(owner&&list.length);note('فیلمەکە لێ بدە ▶');$('screen').scrollIntoView({behavior:'smooth'})};
+go.onclick=()=>{if(busy)return;link='';current=f.file;list=f.cues;shift=f.shift||0;lines();$('v').src=URL.createObjectURL(f.file);$('save').hidden=true;$('pub').hidden=!(owner&&list.length);note('فیلمەکە لێ بدە ▶');$('screen').scrollIntoView({behavior:'smooth'})};
 del.onclick=async()=>{if(busy||!confirm('ئەم فیلمە بسڕدرێتەوە؟'))return;await run('readwrite',s=>s.delete(f.name));myFilms()};
 row.append(go,del);$('mine').appendChild(row)}}catch(e){$('mine').textContent='پاشەکەوتکردن لەم وێبگەڕەدا بەردەست نییە'}}
 myFilms();
