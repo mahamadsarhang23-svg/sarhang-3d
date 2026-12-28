@@ -57,7 +57,7 @@ a{color:#5eead4}
 <a href="/">← گەڕانەوە بۆ چات</a>
 </main>
 <script>
-const $=id=>document.getElementById(id);let out='',busy=false,pending=false,link='';
+const $=id=>document.getElementById(id);let out='',busy=false,pending=false,link='',resume={};
 const note=t=>$('note').textContent=t;
 function parse(text){return text.replace(/\r/g,'').split(/\n\n+/).map(b=>{const l=b.split('\n'),i=l.findIndex(x=>x.includes('-->'));if(i<0)return null;
 return {time:l[i].replace(/,/g,'.').trim(),text:l.slice(i+1).join(' ').replace(/<[^>]*>/g,'').trim()}}).filter(c=>c&&c.text)}
@@ -115,18 +115,23 @@ if(!f){note('سەرەتا فیلمەکە هەڵبژێرە');return}
 if(f.size>500e6){note('ئەم ڤیدیۆیە زۆر گەورەیە (زیاتر لە 500MB). بەشێکی کورتتری تاقی بکەرەوە.');return}
 busy=true;note('دەنگی فیلمەکە دەردەهێنرێت…');
 try{const O=window.OfflineAudioContext||window.webkitOfflineAudioContext;
-const buf=await new O(1,1,16000).decodeAudioData(await f.arrayBuffer()),data=buf.getChannelData(0),step=20*buf.sampleRate,cues=[];
-let failed=0;
-for(let i=0;i<data.length;i+=step){const from=i/buf.sampleRate;note(`گوێ دەگرم… ${Math.round(100*i/data.length)}%`);
-let part=data.subarray(i,i+step);
-if(buf.sampleRate!==16000){const r=buf.sampleRate/16000,o=new Float32Array(Math.floor(part.length/r));for(let n=0;n<o.length;n++)o[n]=part[Math.floor(n*r)];part=o}
-const hear=await b64(wav(part));
-for(let t=0;t<3;t++){try{const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({hear})});if(!r.ok)throw r.status;
-for(const c of (await r.json()).cues){const a=Math.max(0,+c.start),z=Math.min(20,+c.end);if(c.text&&z>a)cues.push({time:stamp(from+a)+' --> '+stamp(from+z),text:String(c.text).replace(/\n+/g,' ')})}
-failed=0;break}catch(e){if(t===2)failed++;else await sleep(e===429?30000:3000)}}
-if(cues.length){showSubs(cues);$('save').hidden=false}
-if(failed>1)break}
-note(failed>1?'سنووری بەخۆڕایی پڕ بوو یان هەڵەیەک ڕوویدا. ئەوەی دروست کرا دەردەکەوێت.':cues.length?`تەواو ✓ ${cues.length} دێڕ دروست کرا، یەکەمیان لە ${cues[0].time.slice(3,8)} دەست پێ دەکات`:'هیچ قسەیەک لە فیلمەکەدا نەبیسترا')}
+const buf=await new O(1,1,16000).decodeAudioData(await f.arrayBuffer()),data=buf.getChannelData(0),SEC=45,step=SEC*buf.sampleRate;
+if(resume.size!==f.size)resume={size:f.size,i:0,cues:[]};
+try{await navigator.wakeLock?.request('screen')}catch(e){}
+const cues=resume.cues,total=Math.ceil(data.length/step);let stopped=false;
+for(let n=resume.i;n<total;n++){const from=n*SEC,msg=`گوێ دەگرم… بەشی ${n+1} لە ${total}. پەڕەکە دامەخە.`;note(msg);
+let part=data.subarray(n*step,(n+1)*step);
+if(buf.sampleRate!==16000){const r=buf.sampleRate/16000,o=new Float32Array(Math.floor(part.length/r));for(let k=0;k<o.length;k++)o[k]=part[Math.floor(k*r)];part=o}
+const hear=await b64(wav(part)),started=Date.now();let ok=false;
+for(let t=0;t<6&&!ok;t++){try{const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({hear})});if(!r.ok)throw r.status;
+for(const c of (await r.json()).cues){const a=Math.max(0,+c.start),z=Math.min(SEC,+c.end);if(c.text&&z>a)cues.push({time:stamp(from+a)+' --> '+stamp(from+z),text:String(c.text).replace(/\n+/g,' ')})}
+ok=true}catch(e){note(`${msg} سنووری بەخۆڕایی: یەک خولەک چاوەڕێ دەکەم…`);await sleep(e===429?60000:5000)}}
+if(!ok){stopped=true;break}
+resume.i=n+1;if(cues.length){showSubs(cues);$('save').hidden=false}
+if(n+1<total)await sleep(Math.max(0,5000-(Date.now()-started)))}
+const upto=Math.min(resume.i*SEC,data.length/buf.sampleRate);
+note(stopped?`تا خولەکی ${Math.floor(upto/60)} تەواو بوو. دواتر هەمان دوگمە دابگرە، لەوێوە بەردەوام دەبێت.`:cues.length?`تەواو ✓ ${cues.length} دێڕ بۆ هەموو ڤیدیۆکە`:'هیچ قسەیەک لە فیلمەکەدا نەبیسترا');
+if(!stopped)resume={}}
 catch(e){note('دەنگی ئەم ڤیدیۆیە دەرنەهێنرا')}
 busy=false};
 // Library: film-*.json files in the owner's repository, so only the owner can add one
