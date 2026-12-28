@@ -32,6 +32,8 @@ a{color:#5eead4}
 #screen.big #stage{width:100%;flex:1;min-height:0;display:flex;align-items:center}
 #screen.big #stage video{max-height:100%;height:auto}
 #screen.big #bar{width:100%}
+#rate{flex:none;background:#222;color:inherit;border:0;border-radius:8px;font:inherit;padding:4px}
+#clock{font-size:.8rem}
 #lines{max-height:240px;overflow:auto}#lines button{text-align:right;font-size:.95rem}
 </style>
 </head>
@@ -42,7 +44,7 @@ a{color:#5eead4}
 <div id="mine"></div>
 <div class="row" id="tabs"></div>
 <div id="films"></div>
-<div id="screen"><div id="stage"><video id="v" playsinline webkit-playsinline disablepictureinpicture></video><div id="sub" dir="rtl"></div></div><div id="bar" dir="ltr"><button id="play" aria-label="لێدان">▶</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="کات"><span id="clock">0:00</span></div></div>
+<div id="screen"><div id="stage"><video id="v" playsinline webkit-playsinline disablepictureinpicture></video><div id="sub" dir="rtl"></div></div><div id="bar" dir="ltr"><button id="play" aria-label="لێدان">▶</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="کات"><select id="rate" aria-label="خێرایی"><option>0.5</option><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option><option>2</option></select><span id="clock">0:00</span></div></div>
 <div class="row"><button id="full">⛶ پڕ بە شاشە</button><button id="early">ژێرنووس زووتر</button><button id="late">ژێرنووس درەنگتر</button></div>
 <label>١. فیلمەکە (MP4 یان MOV)<input id="vf" type="file" accept="video/*"></label>
 <label>٢. ژێرنووسی ئینگلیزی (SRT یان VTT)<input id="sf" type="file" accept=".srt,.vtt,text/plain"></label>
@@ -52,6 +54,8 @@ a{color:#5eead4}
 <button id="auto">🎙 ژێرنووسم نییە: لە دەنگی فیلمەکە دروستی بکە</button>
 <button id="save" hidden>⬇ پاشەکەوتکردنی ژێرنووسی کوردی</button>
 <p id="note" aria-live="polite">فیلمەکە لە مۆبایلەکەت دەمێنێتەوە، تەنها دەقی ژێرنووسەکە دەنێردرێت.</p>
+<div class="row"><button id="back">⏪ 10</button><button id="fwd">10 ⏩</button><button id="fill">پڕکردنەوە</button></div>
+<div class="row"><label>قەبارەی ژێرنووس<input id="size" type="range" min="14" max="40" value="20"></label><label>ڕووناکی<input id="light" type="range" min="60" max="160" value="100"></label></div>
 <div id="lines"></div>
 <button id="pub" hidden>➕ بیخەرە ناو کتێبخانەی فیلم</button>
 <a href="/">← گەڕانەوە بۆ چات</a>
@@ -68,6 +72,11 @@ function draw(){const t=$('v').currentTime-shift,c=list.find(x=>t>=x.a&&t<x.z);c
 const move=d=>{shift+=d;keep();note(`جێگۆڕکێی ژێرنووس: ${shift.toFixed(1)} چرکە`)};
 $('early').onclick=()=>move(-.5);$('late').onclick=()=>move(.5);
 const shut=document.createElement('button');shut.id='shut';shut.textContent='✕';$('screen').appendChild(shut);
+$('rate').onchange=()=>{$('v').playbackRate=$('v').defaultPlaybackRate=+$('rate').value};
+$('back').onclick=()=>$('v').currentTime-=10;$('fwd').onclick=()=>$('v').currentTime+=10;
+$('fill').onclick=()=>{const v=$('v');v.style.objectFit=v.style.objectFit==='cover'?'':'cover'};
+$('size').oninput=()=>$('sub').style.fontSize=$('size').value+'px';
+$('light').oninput=()=>$('v').style.filter=`brightness(${$('light').value}%)`;
 const mmss=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
 const toggle=()=>$('v').paused?$('v').play().catch(()=>note('سەرەتا فیلمەکە هەڵبژێرە')):$('v').pause();
 $('play').onclick=$('v').onclick=toggle;
