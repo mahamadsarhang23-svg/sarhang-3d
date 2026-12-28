@@ -135,7 +135,7 @@ if(!stopped)resume={}}
 catch(e){note('دەنگی ئەم ڤیدیۆیە دەرنەهێنرا')}
 busy=false};
 // Library: film-*.json files in the owner's repository, so only the owner can add one
-const REPO='mahamadsarhang23-svg/sarhang-3d',CATS=['ئەکشن','کۆمیدی','دراما','منداڵان','دۆکیومێنتاری'];
+const REPO='mahamadsarhang23-svg/sarhang-3d',CATS=['ڕۆمانسی','ئەکشن','کۆمیدی','دراما','منداڵان','دۆکیومێنتاری'];
 let library=[],cat=CATS[0],owner=false;
 try{owner=localStorage.getItem('owner')==='1'}catch(e){}
 function shelf(){$('tabs').innerHTML='';$('films').innerHTML='';
@@ -167,6 +167,9 @@ del.onclick=async()=>{if(busy||!confirm('ئەم فیلمە بسڕدرێتەوە�
 row.append(go,del);$('mine').appendChild(row)}}catch(e){$('mine').textContent='پاشەکەوتکردن لەم وێبگەڕەدا بەردەست نییە'}}
 myFilms();
 $('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],{type:'text/vtt'}));a.download='kurdi.vtt';a.click()};
+// A link sent from the chat opens straight away
+const sent=new URLSearchParams(location.search).get('url');
+if(sent){$('url').value=sent;$('open').click()}
 </script>
 </body>
 </html>

@@ -300,6 +300,10 @@ b.disabled=false};
 $('log').appendChild(b);$('log').scrollTop=1e9}
 async function send(){
 const q=$('msg').value.trim();if((!q&&!file)||busy)return;
+// A link to a video goes to the film page instead of the chat model
+if(!file&&/^https:\/\/\S+$/.test(q)){const direct=/\.(mp4|m4v|mov|webm)(\?\S*)?$/i.test(q),site=/(youtube\.com|youtu\.be|netflix\.com|tiktok\.com)/i.test(q);
+if(direct||site){$('msg').value='';line(q,true);const p=line(direct?'لینکی ڤیدیۆکە وەرگیرا. ':'ناتوانم ڤیدیۆی ئەم سایتە بهێنم. تەنها لینکی ڕاستەوخۆی فایل (.mp4) کار دەکات.');
+if(direct){const a=document.createElement('a');a.href='/movie.html?url='+encodeURIComponent(q);a.textContent='🎞 لە سینەما بیکەرەوە و ژێرنووسی بکە';a.style.color='#5eead4';p.append(a)}return}}
 busy=true;$('msg').value='';note('');
 const f=file;file=null;
 if(f?.big)photo=f.big;
