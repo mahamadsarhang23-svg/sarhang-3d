@@ -24,6 +24,15 @@ input{display:block;width:100%}
 a{color:#5eead4}
 #tabs{flex-wrap:wrap}#tabs button{width:auto;flex:1;white-space:nowrap}#tabs button.on{background:#6366f1}
 #films{margin-bottom:10px}[hidden]{display:none!important}
+#stage{position:relative}#stage video{cursor:pointer;min-height:200px;max-height:70vh}
+#sub{bottom:12px!important}
+#bar{display:flex;gap:8px;align-items:center}
+#bar button{width:56px;margin:6px 0}#bar input{flex:1;min-width:0}
+#screen.big{flex-direction:column;justify-content:center;padding:env(safe-area-inset-top) 8px env(safe-area-inset-bottom);box-sizing:border-box}
+#screen.big #stage{width:100%;flex:1;min-height:0;display:flex;align-items:center}
+#screen.big #stage video{max-height:100%;height:auto}
+#screen.big #bar{width:100%}
+#lines{max-height:240px;overflow:auto}#lines button{text-align:right;font-size:.95rem}
 </style>
 </head>
 <body>
@@ -33,7 +42,7 @@ a{color:#5eead4}
 <div id="mine"></div>
 <div class="row" id="tabs"></div>
 <div id="films"></div>
-<div id="screen"><video id="v" controls playsinline controlslist="nofullscreen"></video><div id="sub" dir="rtl"></div></div>
+<div id="screen"><div id="stage"><video id="v" playsinline webkit-playsinline disablepictureinpicture></video><div id="sub" dir="rtl"></div></div><div id="bar" dir="ltr"><button id="play" aria-label="لێدان">▶</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="کات"><span id="clock">0:00</span></div></div>
 <div class="row"><button id="full">⛶ پڕ بە شاشە</button><button id="early">ژێرنووس زووتر</button><button id="late">ژێرنووس درەنگتر</button></div>
 <label>١. فیلمەکە (MP4 یان MOV)<input id="vf" type="file" accept="video/*"></label>
 <label>٢. ژێرنووسی ئینگلیزی (SRT یان VTT)<input id="sf" type="file" accept=".srt,.vtt,text/plain"></label>
@@ -41,6 +50,7 @@ a{color:#5eead4}
 <button id="auto">🎙 ژێرنووسم نییە: لە دەنگی فیلمەکە دروستی بکە</button>
 <button id="save" hidden>⬇ پاشەکەوتکردنی ژێرنووسی کوردی</button>
 <p id="note" aria-live="polite">فیلمەکە لە مۆبایلەکەت دەمێنێتەوە، تەنها دەقی ژێرنووسەکە دەنێردرێت.</p>
+<div id="lines"></div>
 <button id="pub" hidden>➕ بیخەرە ناو کتێبخانەی فیلم</button>
 <a href="/">← گەڕانەوە بۆ چات</a>
 </main>
@@ -56,15 +66,22 @@ function draw(){const t=$('v').currentTime-shift,c=list.find(x=>t>=x.a&&t<x.z);c
 const move=d=>{shift+=d;keep();note(`جێگۆڕکێی ژێرنووس: ${shift.toFixed(1)} چرکە`)};
 $('early').onclick=()=>move(-.5);$('late').onclick=()=>move(.5);
 const shut=document.createElement('button');shut.id='shut';shut.textContent='✕';$('screen').appendChild(shut);
-// The iPhone's own fullscreen hides the subtitles, so switch to ours
-$('v').addEventListener('webkitbeginfullscreen',()=>setTimeout(()=>{try{$('v').webkitExitFullscreen()}catch(e){}$('screen').classList.add('big');$('v').play().catch(()=>{})},300));
+const mmss=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+const toggle=()=>$('v').paused?$('v').play().catch(()=>note('سەرەتا فیلمەکە هەڵبژێرە')):$('v').pause();
+$('play').onclick=$('v').onclick=toggle;
+$('v').onplay=()=>$('play').textContent='⏸';$('v').onpause=()=>$('play').textContent='▶';
+$('v').ontimeupdate=()=>{const v=$('v');$('clock').textContent=mmss(v.currentTime);if(v.duration)$('seek').value=1000*v.currentTime/v.duration};
+$('seek').oninput=()=>{const v=$('v');if(v.duration)v.currentTime=v.duration*$('seek').value/1000};
+// Every line with its time: tap one to jump there
+function lines(){$('lines').innerHTML='';for(const c of list){const b=document.createElement('button');b.textContent=mmss(Math.max(0,c.a+shift))+'  —  '+c.text;
+b.onclick=()=>{$('v').currentTime=Math.max(0,c.a+shift)+.05;$('v').play().catch(()=>{});$('screen').scrollIntoView({behavior:'smooth'})};$('lines').appendChild(b)}}
 $('full').onclick=()=>$('screen').classList.add('big');shut.onclick=()=>$('screen').classList.remove('big');
-function showSubs(cues){$('pub').hidden=!owner;list=cues.map(c=>{const [a,z]=c.time.split('-->');return {a:secs(a),z:secs(z),text:c.text}});if(typeof current!=='undefined'&&current&&$('v').src.startsWith('blob:'))keep();out='WEBVTT\n\n'+cues.map(c=>c.time+'\n'+c.text).join('\n\n');
+function showSubs(cues){$('pub').hidden=!owner;list=cues.map(c=>{const [a,z]=c.time.split('-->');return {a:secs(a),z:secs(z),text:c.text}});lines();if(typeof current!=='undefined'&&current&&$('v').src.startsWith('blob:'))keep();out='WEBVTT\n\n'+cues.map(c=>c.time+'\n'+c.text).join('\n\n');
 }
 $('vf').onchange=async()=>{const f=$('vf').files[0];if(!f||busy)return;current=f;
 // Keep subtitles that are waiting for this video, or ones saved for it before
 if(!pending){list=[];shift=0;$('sub').textContent='';try{const old=await run('readonly',s=>s.get(f.name));if(old){list=old.cues;shift=old.shift||0}}catch(e){}}
-pending=false;$('v').src=URL.createObjectURL(f);keep();note(list.length?`ژێرنووسی ئەم فیلمە ئامادەیە (${list.length} دێڕ) ✓`:'ئەم فیلمە هێشتا ژێرنووسی نییە')};
+pending=false;lines();$('v').src=URL.createObjectURL(f);keep();note(list.length?`ژێرنووسی ئەم فیلمە ئامادەیە (${list.length} دێڕ) ✓`:'ئەم فیلمە هێشتا ژێرنووسی نییە')};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 $('go').onclick=async()=>{const f=$('sf').files[0];if(busy)return;if(!f){note('سەرەتا فایلی ژێرنووس هەڵبژێرە');return}
 const cues=parse(await f.text());if(!cues.length){note('هیچ ژێرنووسێک لەم فایلەدا نەدۆزرایەوە');return}
@@ -131,7 +148,7 @@ try{await run('readwrite',s=>s.put({name:f.name,file:f,cues:list,shift}));myFilm
 async function myFilms(){try{const all=await run('readonly',s=>s.getAll());$('mine').textContent=all.length?'':'هێشتا هیچ فیلمێکت پاشەکەوت نەکردووە';
 for(const f of all){const row=document.createElement('div');row.className='row';const go=document.createElement('button'),del=document.createElement('button');
 go.textContent='▶ '+f.name+(f.cues.length?' (ژێرنووسی هەیە)':'');del.textContent='✕';del.style.width='56px';
-go.onclick=()=>{if(busy)return;current=f.file;list=f.cues;shift=f.shift||0;$('v').src=URL.createObjectURL(f.file);$('save').hidden=true;$('pub').hidden=!(owner&&list.length);note('فیلمەکە لێ بدە ▶');$('screen').scrollIntoView({behavior:'smooth'})};
+go.onclick=()=>{if(busy)return;current=f.file;list=f.cues;shift=f.shift||0;lines();$('v').src=URL.createObjectURL(f.file);$('save').hidden=true;$('pub').hidden=!(owner&&list.length);note('فیلمەکە لێ بدە ▶');$('screen').scrollIntoView({behavior:'smooth'})};
 del.onclick=async()=>{if(busy||!confirm('ئەم فیلمە بسڕدرێتەوە؟'))return;await run('readwrite',s=>s.delete(f.name));myFilms()};
 row.append(go,del);$('mine').appendChild(row)}}catch(e){$('mine').textContent='پاشەکەوتکردن لەم وێبگەڕەدا بەردەست نییە'}}
 myFilms();
