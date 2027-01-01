@@ -230,16 +230,37 @@ const M=await import('https://cdn.jsdelivr.net/npm/mediabunny@1.66.7/dist/bundle
 const input=new M.Input({source:new M.BlobSource(await(await fetch(src)).blob()),formats:M.ALL_FORMATS}),
 output=new M.Output({format:new M.Mp4OutputFormat(),target:new M.BufferTarget()});
 let c,x;
-const conv=await M.Conversion.init({input,output,video:{forceTranscode:true,bitrate:3e6,process:f=>{
+// 20 seconds at a time; every finished part is saved, so work continues where it stopped
+const blob=await(await fetch(src)).blob(),total=await input.computeDuration(),key=`${blob.size}|${shift}|${JSON.stringify(list).length}|`;
+const db=await new Promise((ok,no)=>{const r=indexedDB.open('burn',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onsuccess=()=>ok(r.result);r.onerror=no});
+const idb=(mode,fn)=>new Promise((ok,no)=>{const r=fn(db.transaction('p',mode).objectStore('p'));r.onsuccess=()=>ok(r.result);r.onerror=no});
+const count=Math.ceil(total/20),bufs=[];
+for(let n=0,fails=0;n<count;){const from=n*20;
+let buf;try{buf=await idb('readonly',o=>o.get(key+n))}catch(e){}
+if(!buf)try{const part=new M.Output({format:new M.Mp4OutputFormat(),target:new M.BufferTarget()});
+const conv=await M.Conversion.init({input:new M.Input({source:new M.BlobSource(blob),formats:M.ALL_FORMATS}),output:part,trim:{start:from,end:Math.min(total,from+20)},audio:{discard:true},video:{forceTranscode:true,bitrate:3e6,process:f=>{
 if(!c){const k=Math.min(1,1280/Math.max(f.displayWidth,f.displayHeight));c=new OffscreenCanvas(Math.round(f.displayWidth*k/2)*2,Math.round(f.displayHeight*k/2)*2);x=c.getContext('2d')}
-f.draw(x,0,0,c.width,c.height);const t=f.timestamp-shift,cue=list.find(q=>t>=q.a&&t<q.z);
+f.draw(x,0,0,c.width,c.height);const t=f.timestamp+from-shift,cue=list.find(q=>t>=q.a&&t<q.z);
 if(cue){const size=Math.max(16,Math.round(Math.min(c.width,c.height)*.055));x.font=`700 ${size}px 'Noto Kufi Arabic',sans-serif`;x.direction='rtl';x.textAlign='center';x.lineJoin='round';x.lineWidth=size/5;x.strokeStyle='#000';x.fillStyle='#fff';
 const rows=[''];for(const w of cue.text.split(' ')){const i=rows.length-1,n=(rows[i]+' '+w).trim();if(rows[i]&&x.measureText(n).width>c.width*.9)rows.push(w);else rows[i]=n}
 rows.forEach((r,i)=>{const y=c.height-size*.9-(rows.length-1-i)*size*1.6;x.strokeText(r,c.width/2,y);x.fillText(r,c.width/2,y)})}
 return c}}});
-if(!conv.isValid||conv.discardedTracks.some(d=>d.track.type!=='subtitle'))throw new Error('unsupported');
-conv.onProgress=n=>note(`دروست دەکرێت… ${Math.floor(n*100)}٪ — پەڕەکە دامەخە`);
-await conv.execute();
+if(!conv.isValid)throw new Error('unsupported');
+conv.onProgress=q=>note(`دروست دەکرێت… ${Math.floor((n+q)/count*100)}٪`);
+await conv.execute();buf=part.target.buffer;try{await idb('readwrite',o=>o.put(buf,key+n))}catch(e){}}
+catch(e){if(++fails>3)throw e;// usually the phone stopped the page: wait until it is visible, then retry this part
+while(document.hidden)await sleep(500);await sleep(1000);continue}
+bufs.push(buf);n++;fails=0}
+note('بەشەکان دەلکێنرێن بە یەکەوە…');
+const vid=[];for(const b of bufs){const t=await new M.Input({source:new M.BufferSource(b),formats:M.ALL_FORMATS}).getPrimaryVideoTrack();vid.push(t)}
+const vs=new M.EncodedVideoPacketSource(await vid[0].getCodec());output.addVideoTrack(vs);
+const at=await input.getPrimaryAudioTrack();let as;if(at){as=new M.EncodedAudioPacketSource(await at.getCodec());output.addAudioTrack(as)}
+await output.start();
+for(let n=0;n<vid.length;n++){const meta={decoderConfig:await vid[n].getDecoderConfig()};for await(const pk of new M.EncodedPacketSink(vid[n]).packets())await vs.add(pk.clone({timestamp:pk.timestamp+n*20}),meta)}
+vs.close();
+if(at){const meta={decoderConfig:await at.getDecoderConfig()};for await(const pk of new M.EncodedPacketSink(at).packets())if(pk.timestamp>=0)await as.add(pk,meta);as.close()}
+await output.finalize();
+try{await idb('readwrite',o=>o.clear())}catch(e){}
 const file=new File([output.target.buffer],'kurdi.mp4',{type:'video/mp4'});
 $('keepvid').hidden=false;$('keepvid').onclick=()=>{if(navigator.canShare?.({files:[file]}))navigator.share({files:[file]}).catch(()=>{});else{const l=document.createElement('a');l.href=URL.createObjectURL(file);l.download=file.name;l.click()}};
 note(`ئامادەیە ✓ لە ${Math.ceil((Date.now()-t0)/1000)} چرکەدا. دوگمەی پاشەکەوت دابگرە`)}
