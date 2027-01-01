@@ -1,0 +1,24 @@
+<!doctype html><html lang="ckb" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ژێرنووسی یوتیوب</title>
+<style>body{margin:0;padding:16px;background:#14161b;color:#f1f3f7;font:16px 'Noto Kufi Arabic',sans-serif;text-align:center}
+input,button{font:inherit;width:100%;box-sizing:border-box;padding:12px;margin:6px 0;border-radius:14px;border:1px solid #fff3;background:#ffffff12;color:inherit}
+#box{aspect-ratio:16/9;background:#000;margin-top:10px}#box iframe{width:100%;height:100%;border:0}#sub{min-height:4em;font-weight:700;font-size:1.25rem;line-height:1.9}a{color:#5eead4}</style>
+<input id="u" type="url" dir="ltr" placeholder="https://youtu.be/…"><button id="go">دەست پێ بکە</button>
+<div id="box"><div id="yt"></div></div><p id="sub"></p><p id="note"></p><a href="/movie.html">← گەڕانەوە</a>
+<script src="https://www.youtube.com/iframe_api"></script>
+<script>
+const $=id=>document.getElementById(id),sleep=ms=>new Promise(r=>setTimeout(r,ms));let player,cues=[],run=0;
+const note=t=>$('note').textContent=t;
+setInterval(()=>{const t=player?.getCurrentTime?.()??0,c=cues.find(q=>t>=q.start&&t<q.end);$('sub').textContent=c?c.text:''},200);
+$('go').onclick=()=>{const m=$('u').value.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/);if(!m){note('لینکی یوتیوب دروست نییە');return}
+if(!window.YT?.Player){note('پلەیەرەکە هێشتا نەکراوەتەوە، دووبارە دابگرە');return}
+const id=m[1],me=++run;cues=[];player?.destroy();if(!$('yt')){const d=document.createElement('div');d.id='yt';$('box').appendChild(d)}
+player=new YT.Player('yt',{videoId:id,playerVars:{playsinline:1},events:{onReady:()=>make(id,me),onError:()=>note('ئەم ڤیدیۆیە لێرە لێ نادرێت')}})};
+async function make(id,me){let from=0;
+while(me===run){const total=player.getDuration()||120;if(from>=total)break;note(`ژێرنووس دروست دەکەم… ${Math.floor(from/60)} خولەک تەواو بوو. دەتوانیت سەیری بکەیت.`);
+let got;for(let n=0;n<3&&!got&&me===run;n++){try{const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({yt:id,from})});if(!r.ok)throw r.status;got=(await r.json()).cues}catch(e){if(n<2)await sleep(e===429?60000:5000)}}
+if(me!==run)return;if(!got){note('سەرکەوتوو نەبوو: ڤیدیۆکە دەبێت گشتی بێت، یان سنووری Google پڕ بووە.');return}
+for(const c of got){let a=+c.start,z=+c.end;if(a<from-1){a+=from;z+=from}if(c.text&&z>a)cues.push({start:a,end:z,text:String(c.text)})}
+from+=120}
+if(me===run)note('تەواو ✓')}
+</script>
