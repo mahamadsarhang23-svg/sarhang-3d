@@ -219,6 +219,34 @@ note('ئامادەیە ✓ دوگمەی پاشەکەوت دابگرە')}
 catch(e){note('تۆمارکردن سەرکەوتوو نەبوو')}
 ac.close();busy=false};
 </script>
+<script>
+// Fast way: decode and encode directly with the phone's video chip, no playback
+const slow=$('burn').onclick;let useSlow=false;
+$('burn').onclick=async()=>{const src=$('v').currentSrc;
+if(useSlow||busy||!list.length||!src.startsWith('blob:')||!window.VideoEncoder)return slow();
+busy=true;$('keepvid').hidden=true;$('v').pause();const t0=Date.now();
+try{note('ئامادە دەکرێت…');try{await navigator.wakeLock?.request('screen')}catch(e){}
+const M=await import('https://cdn.jsdelivr.net/npm/mediabunny@1.66.7/dist/bundles/mediabunny.min.mjs');
+const input=new M.Input({source:new M.BlobSource(await(await fetch(src)).blob()),formats:M.ALL_FORMATS}),
+output=new M.Output({format:new M.Mp4OutputFormat(),target:new M.BufferTarget()});
+let c,x;
+const conv=await M.Conversion.init({input,output,video:{forceTranscode:true,bitrate:3e6,process:f=>{
+if(!c){const k=Math.min(1,1280/Math.max(f.displayWidth,f.displayHeight));c=new OffscreenCanvas(Math.round(f.displayWidth*k/2)*2,Math.round(f.displayHeight*k/2)*2);x=c.getContext('2d')}
+f.draw(x,0,0,c.width,c.height);const t=f.timestamp-shift,cue=list.find(q=>t>=q.a&&t<q.z);
+if(cue){const size=Math.max(16,Math.round(Math.min(c.width,c.height)*.055));x.font=`700 ${size}px 'Noto Kufi Arabic',sans-serif`;x.direction='rtl';x.textAlign='center';x.lineJoin='round';x.lineWidth=size/5;x.strokeStyle='#000';x.fillStyle='#fff';
+const rows=[''];for(const w of cue.text.split(' ')){const i=rows.length-1,n=(rows[i]+' '+w).trim();if(rows[i]&&x.measureText(n).width>c.width*.9)rows.push(w);else rows[i]=n}
+rows.forEach((r,i)=>{const y=c.height-size*.9-(rows.length-1-i)*size*1.6;x.strokeText(r,c.width/2,y);x.fillText(r,c.width/2,y)})}
+return c}}});
+if(!conv.isValid||conv.discardedTracks.some(d=>d.track.type!=='subtitle'))throw new Error('unsupported');
+conv.onProgress=n=>note(`دروست دەکرێت… ${Math.floor(n*100)}٪ — پەڕەکە دامەخە`);
+await conv.execute();
+const file=new File([output.target.buffer],'kurdi.mp4',{type:'video/mp4'});
+$('keepvid').hidden=false;$('keepvid').onclick=()=>{if(navigator.canShare?.({files:[file]}))navigator.share({files:[file]}).catch(()=>{});else{const l=document.createElement('a');l.href=URL.createObjectURL(file);l.download=file.name;l.click()}};
+note(`ئامادەیە ✓ لە ${Math.ceil((Date.now()-t0)/1000)} چرکەدا. دوگمەی پاشەکەوت دابگرە`)}
+catch(e){console.error(e);useSlow=true;note('ڕێگە خێراکە بۆ ئەم ڤیدیۆیە کار ناکات. دووبارە دوگمەکە دابگرە بۆ ڕێگە خاوەکە.')}
+busy=false};
+</script>
+
 
 </body>
 </html>
