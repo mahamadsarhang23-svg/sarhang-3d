@@ -87,7 +87,10 @@ $('seek').oninput=()=>{const v=$('v');if(v.duration)v.currentTime=v.duration*$('
 function lines(){$('lines').innerHTML='';for(const c of list){const b=document.createElement('button');b.textContent=mmss(Math.max(0,c.a+shift))+'  —  '+c.text;
 b.onclick=()=>{$('v').currentTime=Math.max(0,c.a+shift)+.05;$('v').play().catch(()=>{});$('screen').scrollIntoView({behavior:'smooth'})};$('lines').appendChild(b)}}
 $('full').onclick=()=>$('screen').classList.add('big');shut.onclick=()=>$('screen').classList.remove('big');
-function showSubs(cues){$('pub').hidden=!owner;list=cues.map(c=>{const [a,z]=c.time.split('-->');return {a:secs(a),z:secs(z),text:c.text}});lines();if(typeof current!=='undefined'&&current&&$('v').src.startsWith('blob:'))keep();out='WEBVTT\n\n'+cues.map(c=>c.time+'\n'+c.text).join('\n\n');
+function showSubs(cues){
+// A line ends before the next one starts, so nothing stays on screen late
+const ms=x=>secs(x.split('-->')[0]);cues.sort((p,q)=>ms(p.time)-ms(q.time));
+for(let k=0;k<cues.length-1;k++){const [a,z]=cues[k].time.split('-->'),next=ms(cues[k+1].time);if(secs(z)>next&&next>secs(a))cues[k].time=a.trim()+' --> '+stamp(next)}$('pub').hidden=!owner;list=cues.map(c=>{const [a,z]=c.time.split('-->');return {a:secs(a),z:secs(z),text:c.text}});lines();if(typeof current!=='undefined'&&current&&$('v').src.startsWith('blob:'))keep();out='WEBVTT\n\n'+cues.map(c=>c.time+'\n'+c.text).join('\n\n');
 }
 $('vf').onchange=async()=>{const f=$('vf').files[0];if(!f||busy)return;current=f;link='';
 // Keep subtitles that are waiting for this video, or ones saved for it before
@@ -118,13 +121,13 @@ link=u;current=null;if(!pending){list=[];shift=0;$('sub').textContent='';lines()
 $('v').onerror=()=>{if(link&&$('v').src===link)note('ئەم لینکە فایلی ڤیدیۆ نییە یان ناکرێتەوە')};
 $('auto').onclick=async()=>{let f=current||$('vf').files[0];if(busy)return;
 if(link&&$('v').src===link){busy=true;note('ڤیدیۆکە لە لینکەکە دادەبەزێنرێت…');
-try{const r=await fetch(link);if(!r.ok||+r.headers.get('content-length')>500e6)throw 0;f=await r.blob()}catch(e){note('ئەم سایتە ڕێگە نادات دەنگەکەی وەربگیرێت، یان زۆر گەورەیە. ڤیدیۆکە دابەزێنە و لە خانەی ١ هەڵیبژێرە.');busy=false;return}
+try{const r=await fetch(link);if(!r.ok||+r.headers.get('content-length')>1e9)throw 0;f=await r.blob()}catch(e){note('ئەم سایتە ڕێگە نادات دەنگەکەی وەربگیرێت، یان زۆر گەورەیە. ڤیدیۆکە دابەزێنە و لە خانەی ١ هەڵیبژێرە.');busy=false;return}
 busy=false}
 if(!f){note('سەرەتا فیلمەکە هەڵبژێرە');return}
-if(f.size>500e6){note('ئەم ڤیدیۆیە زۆر گەورەیە (زیاتر لە 500MB). بەشێکی کورتتری تاقی بکەرەوە.');return}
+if(f.size>1e9){note('ئەم ڤیدیۆیە زۆر گەورەیە (زیاتر لە 1GB). بەشێکی کورتتری تاقی بکەرەوە.');return}
 busy=true;note('دەنگی فیلمەکە دەردەهێنرێت…');
 try{const O=window.OfflineAudioContext||window.webkitOfflineAudioContext;
-const buf=await new O(1,1,16000).decodeAudioData(await f.arrayBuffer()),data=buf.getChannelData(0),SEC=45,step=SEC*buf.sampleRate;
+const buf=await new O(1,1,16000).decodeAudioData(await f.arrayBuffer()),data=buf.getChannelData(0),SEC=30,step=SEC*buf.sampleRate;
 if(resume.size!==f.size)resume={size:f.size,i:0,cues:[]};
 try{await navigator.wakeLock?.request('screen')}catch(e){}
 const cues=resume.cues,total=Math.ceil(data.length/step);let stopped=false;
@@ -133,9 +136,15 @@ let part=data.subarray(n*step,(n+1)*step);
 if(buf.sampleRate!==16000){const r=buf.sampleRate/16000,o=new Float32Array(Math.floor(part.length/r));for(let k=0;k<o.length;k++)o[k]=part[Math.floor(k*r)];part=o}
 const hear=await b64(wav(part)),started=Date.now();let ok=false;
 for(let t=0;t<6&&!ok;t++){try{const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({hear})});if(!r.ok)throw r.status;
-for(const c of (await r.json()).cues){const a=Math.max(0,+c.start),z=Math.min(SEC,+c.end);if(c.text&&z>a)cues.push({time:stamp(from+a)+' --> '+stamp(from+z),text:String(c.text).replace(/\n+/g,' ')})}
-ok=true}catch(e){note(`${msg} سنووری بەخۆڕایی: یەک خولەک چاوەڕێ دەکەم…`);await sleep(e===429?60000:5000)}}
-if(!ok){stopped=true;break}
+const got=(await r.json()).cues;
+// Lines that came back in another language are translated again
+const other=got.filter(c=>c.text&&!/[ەڕڵۆێ]/.test(c.text));
+if(other.length)try{const r2=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({translate:other.map(c=>c.text)})});
+if(r2.ok){const {lines}=await r2.json();if(lines.length===other.length)other.forEach((c,k)=>c.text=lines[k])}}catch(e){}
+for(const c of got){const a=Math.max(0,+c.start),z=Math.min(SEC,+c.end);if(c.text&&z>a)cues.push({time:stamp(from+a)+' --> '+stamp(from+z),text:String(c.text).replace(/\n+/g,' ')})}
+ok=true}catch(e){note(`${msg} سنووری بەخۆڕایی: یەک خولەک چاوەڕێ دەکەم…`);await sleep(e===429?60000:5000);if(e!==429&&t>=2)break;if(e===429&&t===5)stopped=true}}
+if(stopped)break;
+// A part that keeps failing is skipped, so the rest of the film still gets subtitles
 resume.i=n+1;if(cues.length){showSubs(cues);$('save').hidden=false}
 if(n+1<total)await sleep(Math.max(0,5000-(Date.now()-started)))}
 const upto=Math.min(resume.i*SEC,data.length/buf.sampleRate);
