@@ -57,6 +57,8 @@ a{color:#5eead4}
 <div class="row"><button id="back">⏪ 10</button><button id="fwd">10 ⏩</button><button id="fill">پڕکردنەوە</button></div>
 <div class="row"><label>قەبارەی ژێرنووس<input id="size" type="range" min="14" max="40" value="20"></label><label>ڕووناکی<input id="light" type="range" min="60" max="160" value="100"></label></div>
 <div id="lines"></div>
+<button id="burn" type="button">🎞 ڤیدیۆکە بە ژێرنووسەوە دابەزێنە</button>
+<button id="keepvid" type="button" hidden>⬇ لە مۆبایل پاشەکەوتی بکە</button>
 <button id="pub" hidden>➕ بیخەرە ناو کتێبخانەی فیلم</button>
 <a href="/">← گەڕانەوە بۆ چات</a>
 </main>
@@ -189,5 +191,34 @@ $('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObje
 const sent=new URLSearchParams(location.search).get('url');
 if(sent){$('url').value=sent;$('open').click()}
 </script>
+<script>
+// Write the subtitles into the picture by playing the video once and recording it
+$('burn').onclick=async()=>{const src=$('v').currentSrc;if(busy)return;
+if(!list.length||!src.startsWith('blob:')){note('سەرەتا ڤیدیۆکە لە خانەی ١ هەڵبژێرە و ژێرنووسەکەی دروست بکە');return}
+const type=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));
+const c=document.createElement('canvas');if(!type||!c.captureStream){note('ئەم مۆبایلە پشتگیری ناکات. iOS نوێ بکەرەوە.');return}
+busy=true;$('keepvid').hidden=true;$('v').pause();const v=document.createElement('video');v.playsInline=true;v.src=src;
+const ac=new AudioContext(),out=ac.createMediaStreamDestination();ac.createMediaElementSource(v).connect(out);
+try{ac.resume();await v.play();v.pause();v.currentTime=0;
+const k=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight));c.width=Math.round(v.videoWidth*k/2)*2;c.height=Math.round(v.videoHeight*k/2)*2;
+const x=c.getContext('2d'),size=Math.max(16,Math.round(Math.min(c.width,c.height)*.055));
+const paint=()=>{x.drawImage(v,0,0,c.width,c.height);const t=v.currentTime-shift,cue=list.find(q=>t>=q.a&&t<q.z);if(!cue)return;
+x.font=`700 ${size}px 'Noto Kufi Arabic',sans-serif`;x.direction='rtl';x.textAlign='center';x.lineJoin='round';x.lineWidth=size/5;x.strokeStyle='#000';x.fillStyle='#fff';
+const rows=[''];for(const w of cue.text.split(' ')){const i=rows.length-1,next=(rows[i]+' '+w).trim();if(rows[i]&&x.measureText(next).width>c.width*.9)rows.push(w);else rows[i]=next}
+rows.forEach((r,i)=>{const y=c.height-size*.9-(rows.length-1-i)*size*1.6;x.strokeText(r,c.width/2,y);x.fillText(r,c.width/2,y)})};
+paint();const stream=c.captureStream(30);out.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+const rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:4e6}),parts=[];rec.ondataavailable=e=>e.data.size&&parts.push(e.data);
+const done=new Promise(ok=>rec.onstop=ok),timer=setInterval(()=>{paint();note(`تۆمار دەکرێت… ${Math.floor(100*v.currentTime/v.duration)}٪ — پەڕەکە دامەخە و شاشەکە مەکوژێنەوە`)},33);
+try{await navigator.wakeLock?.request('screen')}catch(e){}
+let left=false;const hide=()=>{if(document.hidden){left=true;v.dispatchEvent(new Event('ended'))}};document.addEventListener('visibilitychange',hide);
+const end=new Promise(ok=>v.onended=ok);rec.start(1000);await v.play();await end;clearInterval(timer);rec.stop();await done;document.removeEventListener('visibilitychange',hide);
+if(left){note('پەڕەکە بەجێهێڵرا، دووبارە دەست پێ بکەرەوە');busy=false;ac.close();return}
+const ext=type.includes('mp4')?'mp4':'webm',file=new File(parts,'kurdi.'+ext,{type:'video/'+ext});
+$('keepvid').hidden=false;$('keepvid').onclick=()=>{if(navigator.canShare?.({files:[file]}))navigator.share({files:[file]}).catch(()=>{});else{const l=document.createElement('a');l.href=URL.createObjectURL(file);l.download=file.name;l.click()}};
+note('ئامادەیە ✓ دوگمەی پاشەکەوت دابگرە')}
+catch(e){note('تۆمارکردن سەرکەوتوو نەبوو')}
+ac.close();busy=false};
+</script>
+
 </body>
 </html>
